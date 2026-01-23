@@ -1,5 +1,6 @@
+
 import React, { useState, useEffect, useRef } from 'react';
-import { Terminal, Send, Cpu, Activity, ArrowRight, Eye, ThumbsUp, ThumbsDown, X, WifiOff, Maximize2, Minimize2, Settings, Save, Server, Key, BrainCircuit, Play, Square, FileText } from 'lucide-react';
+import { Terminal, Send, Cpu, Activity, ArrowRight, Eye, ThumbsUp, ThumbsDown, X, WifiOff, Maximize2, Minimize2, Settings, Save, Server, Key, BrainCircuit, Play, Square, FileText, Info } from 'lucide-react';
 import { View, TrainingConfig, SystemStatus, AgentResponse, ContextSnapshot, AgentAction, AgentSettings, AgentToolType } from '../types';
 
 // --- Default Agent Configuration ---
@@ -48,6 +49,19 @@ interface AgentOmnibarProps {
   onStartTraining: () => void;
   onStopTraining: () => void;
 }
+
+// Internal Helper for Tooltips
+const LabelWithTooltip: React.FC<{ label: string; tooltip: string }> = ({ label, tooltip }) => (
+  <div className="flex items-center gap-2 mb-1">
+    <label className="text-xs font-semibold text-slate-400 uppercase">{label}</label>
+    <div className="group relative">
+        <Info size={12} className="text-slate-600 hover:text-violet-400 cursor-help transition-colors" />
+        <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden group-hover:block w-48 bg-slate-800 border border-slate-700 text-slate-200 text-[10px] p-2 rounded shadow-xl z-50 pointer-events-none backdrop-blur-md">
+            {tooltip}
+        </div>
+    </div>
+  </div>
+);
 
 const AgentOmnibar: React.FC<AgentOmnibarProps> = ({ 
     currentView, activeConfig, systemStatus, 
@@ -352,9 +366,17 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                                 Agent Brain Configuration
                             </h3>
                             
+                            {/* Core Intelligence Section */}
                             <div className="space-y-4">
+                                <h4 className="text-sm font-semibold text-slate-300 flex items-center gap-2">
+                                    <Cpu size={14} className="text-blue-400" /> Core Intelligence
+                                </h4>
+
                                 <div className="space-y-1">
-                                    <label className="text-xs font-semibold text-slate-400 uppercase">Intelligence Provider</label>
+                                    <LabelWithTooltip 
+                                        label="Intelligence Provider" 
+                                        tooltip="The backend LLM service used to drive the omnibar's reasoning capabilities." 
+                                    />
                                     <div className="grid grid-cols-2 gap-2">
                                         {['Google Gemini', 'OpenRouter', 'LM Studio', 'Ollama'].map(p => (
                                             <button
@@ -373,7 +395,10 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label className="text-xs font-semibold text-slate-400 uppercase">API Key</label>
+                                    <LabelWithTooltip 
+                                        label="API Key" 
+                                        tooltip="Your authentication key for the selected provider. Stored locally in browser." 
+                                    />
                                     <div className="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded px-3 py-2">
                                         <Key size={14} className="text-slate-500" />
                                         <input 
@@ -385,9 +410,19 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                                         />
                                     </div>
                                 </div>
+                            </div>
+
+                            {/* Operational Parameters Section */}
+                            <div className="space-y-4 pt-4 border-t border-slate-800">
+                                <h4 className="text-sm font-semibold text-slate-300 flex items-center gap-2">
+                                    <Settings size={14} className="text-emerald-400" /> Operational Parameters
+                                </h4>
 
                                 <div className="space-y-1">
-                                    <label className="text-xs font-semibold text-slate-400 uppercase">Model ID / Name</label>
+                                    <LabelWithTooltip 
+                                        label="Model ID" 
+                                        tooltip="The specific model identifier (e.g., 'gemini-1.5-pro', 'gpt-4'). Must match the provider's registry." 
+                                    />
                                     <input 
                                         type="text" 
                                         value={agentSettings.model}
@@ -395,14 +430,14 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                                         placeholder="gemini-1.5-pro-latest"
                                         className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-sm text-white font-mono"
                                     />
-                                    <p className="text-[10px] text-slate-500">
-                                        Examples: <code>gemini-1.5-flash</code>, <code>anthropic/claude-3-opus</code>, <code>local-model</code>
-                                    </p>
                                 </div>
 
                                 {(agentSettings.provider === 'LM Studio' || agentSettings.provider === 'Ollama') && (
                                      <div className="space-y-1">
-                                        <label className="text-xs font-semibold text-slate-400 uppercase">Local Base URL</label>
+                                        <LabelWithTooltip 
+                                            label="Local Base URL" 
+                                            tooltip="The endpoint address for local inference servers." 
+                                        />
                                         <input 
                                             type="text" 
                                             value={agentSettings.baseUrl}
@@ -413,29 +448,32 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                                 )}
                                 
                                 <div className="space-y-1">
-                                    <label className="text-xs font-semibold text-slate-400 uppercase">System Prompt</label>
+                                    <LabelWithTooltip 
+                                        label="System Prompt" 
+                                        tooltip="The meta-instructions defining the agent's persona and available tools." 
+                                    />
                                     <textarea 
                                         value={agentSettings.systemPrompt}
                                         onChange={(e) => setAgentSettings(prev => ({ ...prev, systemPrompt: e.target.value }))}
                                         className="w-full h-32 bg-slate-900 border border-slate-700 rounded px-3 py-2 text-xs text-slate-300 font-mono resize-none custom-scroll"
                                     />
                                 </div>
+                            </div>
 
-                                <div className="pt-4 border-t border-slate-800 flex justify-end gap-2">
-                                    <button 
-                                        onClick={() => setShowSettings(false)}
-                                        className="px-4 py-2 text-xs font-bold text-slate-400 hover:text-white"
-                                    >
-                                        Cancel
-                                    </button>
-                                    <button 
-                                        onClick={() => saveSettings(agentSettings)}
-                                        className="flex items-center gap-2 px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold transition-colors"
-                                    >
-                                        <Save size={14} />
-                                        Save Configuration
-                                    </button>
-                                </div>
+                            <div className="pt-4 border-t border-slate-800 flex justify-end gap-2">
+                                <button 
+                                    onClick={() => setShowSettings(false)}
+                                    className="px-4 py-2 text-xs font-bold text-slate-400 hover:text-white"
+                                >
+                                    Cancel
+                                </button>
+                                <button 
+                                    onClick={() => saveSettings(agentSettings)}
+                                    className="flex items-center gap-2 px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold transition-colors"
+                                >
+                                    <Save size={14} />
+                                    Save Configuration
+                                </button>
                             </div>
                         </div>
                     </div>
