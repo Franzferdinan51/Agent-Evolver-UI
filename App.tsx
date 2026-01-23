@@ -8,10 +8,10 @@ import MemoryInspector from './views/MemoryInspector';
 import ChatInterface from './views/ChatInterface';
 import SettingsView from './views/SettingsView';
 import AutoTrainView from './views/AutoTrainView';
-import MediaGallery from './views/MediaGallery'; // New View
+import MediaGallery from './views/MediaGallery';
 import AgentOmnibar from './components/AgentOmnibar';
-import CommandPalette from './components/CommandPalette'; // New Component
-import ToastSystem from './components/ToastSystem'; // New Component
+import CommandPalette from './components/CommandPalette';
+import ToastSystem from './components/ToastSystem';
 import { View, TrainingConfig, LogMessage, MetricPoint, ExperienceItem, SystemStatus, AppSettings, Toast } from './types';
 import { Play, Square, Wifi, WifiOff, AlertTriangle } from 'lucide-react';
 import { generateMockLog, generateMockMetrics, MOCK_EXPERIENCE } from './services/mockService';
@@ -22,19 +22,16 @@ const App: React.FC = () => {
   const [metrics, setMetrics] = useState<MetricPoint[]>([]);
   const [experience, setExperience] = useState<ExperienceItem[]>(MOCK_EXPERIENCE);
   
-  // Advanced UI State
   const [isCmdOpen, setIsCmdOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  // Status State
   const [status, setStatus] = useState<SystemStatus>({
     training_active: false,
     env_service: 'online',
     reme_service: 'online',
-    backend_connection: false, // Default to false until we 'connect' or simulate
+    backend_connection: false,
   });
 
-  // Global App Settings
   const [appSettings, setAppSettings] = useState<AppSettings>({
       provider: 'LM Studio',
       baseUrl: 'http://localhost:1234/v1',
@@ -50,7 +47,6 @@ const App: React.FC = () => {
       analyticsEnabled: false
   });
 
-  // Config State
   const [config, setConfig] = useState<TrainingConfig>( {
     model_name: 'Qwen2.5-7B-Instruct',
     environment: 'AppWorld',
@@ -71,8 +67,89 @@ const App: React.FC = () => {
     output_dir: './checkpoints/default'
   });
 
-  const [useSimulation, setUseSimulation] = useState(true); // Default to true for demo
+  const [useSimulation, setUseSimulation] = useState(false);
   const [isLogPaused, setIsLogPaused] = useState(false);
+  const [ws, setWs] = useState<WebSocket | null>(null);
+
+  // Initial Config Load & Health Check
+  useEffect(() => {
+      const initSystem = async () => {
+          try {
+              // 1. Fetch Config
+              const res = await fetch('/api/config');
+              if (res.ok) {
+                  const savedConfig = await res.json();
+                  setConfig(savedConfig);
+                  setStatus(prev => ({ ...prev, backend_connection: true }));
+              } else {
+                  throw new Error("API not reachable");
+              }
+
+              // 2. Connect WebSocket
+              const socket = new WebSocket(`ws://${window.location.host}/ws/logs`);
+              socket.onopen = () => console.log("WebSocket connected");
+              socket.onmessage = (event) => {
+                  const log = JSON.parse(event.data);
+                  setLogs(prev => [...prev.slice(-99), log]);
+                  
+                  // Also parse for metrics if standard format
+                  if (log.message.includes('[METRIC]')) {
+                      // Simple parse logic for mock metrics sent from server
+                      // format: [METRIC] step=10 reward=0.5 success=0.1
+                      const parts = log.message.split(' ');
+                      const step = parseInt(parts[1]?.split('=')[1] || '0');
+                      const reward = parseFloat(parts[2]?.split('=')[1] || '0');
+                      const success = parseFloat(parts[3]?.split('=')[1] || '0');
+                      if (step > 0) {
+                          setMetrics(prev => [...prev.slice(-49), { step, reward, success_rate: success, loss: 0 }]);
+                      }
+                  }
+              };
+              socket.onerror = () => {
+                  console.log("WebSocket error");
+                  setStatus(prev => ({ ...prev, backend_connection: false }));
+                  setUseSimulation(true);
+              };
+              setWs(socket);
+
+          } catch (e) {
+              console.log("Backend offline, switching to simulation.");
+              setStatus(prev => ({ ...prev, backend_connection: false }));
+              setUseSimulation(true);
+          }
+      };
+
+      initSystem();
+      return () => {
+          if (ws) ws.close();
+      };
+  }, []);
+
+  const addToast = (title: string, description?: string, type: 'success'|'info'|'warning'|'error' = 'info') => {
+      const id = Date.now().toString();
+      setToasts(prev => [...prev, { id, title, description, type }]);
+  };
+
+  const removeToast = (id: string) => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+  };
+
+  // Simulation Loop (Fallback)
+  useEffect(() => {
+    let interval: any;
+    if (status.training_active && useSimulation) {
+      let step = metrics.length > 0 ? metrics[metrics.length - 1].step : 0;
+      
+      interval = setInterval(() => {
+        step += 1;
+        const newMetric = generateMockMetrics(step);
+        setMetrics(prev => [...prev.slice(-49), newMetric]);
+        const newLog = generateMockLog(step);
+        setLogs(prev => [...prev.slice(-99), newLog]);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [status.training_active, useSimulation, metrics]);
 
   // Command Palette Listener
   useEffect(() => {
@@ -86,80 +163,26 @@ const App: React.FC = () => {
     return () => document.removeEventListener('keydown', down);
   }, []);
 
-  const addToast = (title: string, description?: string, type: 'success'|'info'|'warning'|'error' = 'info') => {
-      const id = Date.now().toString();
-      setToasts(prev => [...prev, { id, title, description, type }]);
-  };
-
-  const removeToast = (id: string) => {
-      setToasts(prev => prev.filter(t => t.id !== id));
-  };
-
-  // Simulation Loop
-  useEffect(() => {
-    let interval: any;
-    if (status.training_active && useSimulation) {
-      let step = metrics.length > 0 ? metrics[metrics.length - 1].step : 0;
-      
-      interval = setInterval(() => {
-        step += 1;
-        // Add Metric
-        const newMetric = generateMockMetrics(step);
-        setMetrics(prev => [...prev.slice(-49), newMetric]); // Keep last 50
-
-        // Add Log
-        const newLog = generateMockLog(step);
-        setLogs(prev => [...prev.slice(-99), newLog]); // Keep last 100
-
-        // Randomly add experience (rarely)
-        if (Math.random() > 0.95) {
-             const newExp = MOCK_EXPERIENCE[Math.floor(Math.random() * MOCK_EXPERIENCE.length)];
-             const uniqueExp = { ...newExp, id: `exp-${Date.now()}`, timestamp: new Date().toLocaleTimeString() };
-             setExperience(prev => [uniqueExp, ...prev]);
-        }
-
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [status.training_active, useSimulation, metrics]);
-
-  const handleLaunch = (overrideEnv?: string) => {
+  const handleLaunch = async (overrideEnv?: string) => {
     setStatus(prev => ({ ...prev, training_active: true }));
     addToast('Training Started', `Pipeline launched for ${config.model_name}`, 'success');
     
-    const env = overrideEnv || config.environment;
-    
-    setLogs(prev => [...prev, {
-      id: crypto.randomUUID(),
-      timestamp: new Date().toLocaleTimeString(),
-      level: 'INFO',
-      message: `Starting ${config.mode} training pipeline with ${config.model_name} in ${env}...`
-    }]);
+    if (status.backend_connection && !useSimulation) {
+        try {
+            await fetch('/api/start', { method: 'POST' });
+        } catch (e) {
+            addToast('Error', 'Failed to start backend process', 'error');
+        }
+    }
   };
 
-  const handleLaunchAutoTrain = (autoConfig: any) => {
-      setStatus(prev => ({ ...prev, training_active: true }));
-      setCurrentView('dashboard');
-      addToast('AutoTrain Job Queued', 'Hyperparameter optimization initiated.', 'success');
-      
-      // ... log logic ...
-      setLogs(prev => [...prev, {
-        id: crypto.randomUUID(),
-        timestamp: new Date().toLocaleTimeString(),
-        level: 'INFO',
-        message: `[AutoTrain] Initializing ${autoConfig.taskType.toUpperCase()} pipeline`
-      }]);
-  };
-
-  const handleStop = () => {
+  const handleStop = async () => {
     setStatus(prev => ({ ...prev, training_active: false }));
     addToast('Training Stopped', 'Process interrupted by user.', 'warning');
-    setLogs(prev => [...prev, {
-      id: crypto.randomUUID(),
-      timestamp: new Date().toLocaleTimeString(),
-      level: 'WARNING',
-      message: 'Training interrupted by user.'
-    }]);
+    
+    if (status.backend_connection && !useSimulation) {
+        await fetch('/api/stop', { method: 'POST' });
+    }
   };
 
   const handleClearLogs = () => {
@@ -167,9 +190,24 @@ const App: React.FC = () => {
       addToast('Logs Cleared', '', 'info');
   };
 
-  const handleUpdateConfig = (updates: Partial<TrainingConfig>) => {
-      setConfig(prev => ({ ...prev, ...updates }));
-      addToast('Configuration Updated', '', 'success');
+  const handleUpdateConfig = async (updates: Partial<TrainingConfig>) => {
+      const newConfig = { ...config, ...updates };
+      setConfig(newConfig);
+      
+      if (status.backend_connection) {
+          try {
+              await fetch('/api/config', {
+                  method: 'POST',
+                  headers: {'Content-Type': 'application/json'},
+                  body: JSON.stringify(newConfig)
+              });
+              addToast('Configuration Saved', 'Persisted to Database', 'success');
+          } catch (e) {
+              addToast('Save Failed', 'Could not sync with backend', 'error');
+          }
+      } else {
+          addToast('Configuration Updated', 'Local only (Simulation Mode)', 'success');
+      }
   };
 
   const handleRewardSignal = (val: number) => {
@@ -181,6 +219,40 @@ const App: React.FC = () => {
           message: `Reward Overridden: ${val > 0 ? '+' : ''}${val}`
       }]);
       addToast('Reward Signal Sent', `Manually adjusted environment reward by ${val}`, val > 0 ? 'success' : 'error');
+      
+      if (status.backend_connection) {
+           fetch('/agent/feedback', {
+               method: 'POST',
+               headers: {'Content-Type': 'application/json'},
+               body: JSON.stringify({ prompt: "manual_override", action: "N/A", rating: val })
+           });
+      }
+  };
+
+  const handleLaunchAutoTrain = async (autoConfig: any) => {
+      setStatus(prev => ({ ...prev, training_active: true }));
+      addToast('AutoTrain Job Started', `Task: ${autoConfig.taskType}`, 'success');
+      setCurrentView('logs');
+
+      if (status.backend_connection && !useSimulation) {
+          try {
+              await fetch('/api/autotrain/start', {
+                  method: 'POST',
+                  headers: {'Content-Type': 'application/json'},
+                  body: JSON.stringify(autoConfig)
+              });
+          } catch (e) {
+              addToast('Error', 'Failed to start AutoTrain', 'error');
+          }
+      } else {
+          // Add initial log for simulation
+          setLogs(prev => [...prev, {
+              id: crypto.randomUUID(),
+              timestamp: new Date().toLocaleTimeString(),
+              level: 'INFO',
+              message: `[AutoTrain] Starting pipeline for ${autoConfig.baseModel}...`
+          }]);
+      }
   };
 
   const handleCommandAction = (action: string) => {
@@ -196,33 +268,29 @@ const App: React.FC = () => {
       <Sidebar currentView={currentView} onChangeView={setCurrentView} />
       
       <main className="flex-1 flex flex-col h-full relative">
-        {/* Header / Top Bar */}
         <header className="h-16 border-b border-slate-800 bg-slate-900/50 backdrop-blur flex items-center justify-between px-6 z-10">
             <div className="flex items-center gap-4">
                 <h2 className="text-xl font-semibold text-white capitalize">{currentView === 'media' ? 'Media Gallery' : currentView === 'memory' ? 'Memory' : currentView === 'chat' ? 'Chat & Tools' : currentView === 'autotrain' ? 'AutoTrain' : currentView}</h2>
                 <div className="hidden md:flex items-center gap-2 text-xs text-slate-500 bg-slate-900 border border-slate-800 px-2 py-1 rounded-md">
                     <span className="font-mono">⌘K</span>
-                    <span>to search</span>
                 </div>
             </div>
             
             <div className="flex items-center gap-4">
-               {/* Backend Status Mock Toggle */}
                <button 
                  onClick={() => setUseSimulation(!useSimulation)}
                  className="text-xs text-slate-500 hover:text-slate-300 underline decoration-dashed"
                >
-                 {useSimulation ? 'Running Simulation' : 'Expect Real Backend'}
+                 {useSimulation ? 'Running Simulation' : 'Connected to Backend'}
                </button>
 
                <div className={`flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border ${
-                   status.backend_connection || useSimulation ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-red-500/10 border-red-500/20 text-red-500'
+                   status.backend_connection && !useSimulation ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-red-500/10 border-red-500/20 text-red-500'
                }`}>
-                  {status.backend_connection || useSimulation ? <Wifi size={14} /> : <WifiOff size={14} />}
-                  {status.backend_connection || useSimulation ? 'Connected' : 'Disconnected'}
+                  {status.backend_connection && !useSimulation ? <Wifi size={14} /> : <WifiOff size={14} />}
+                  {status.backend_connection && !useSimulation ? 'Online' : 'Offline'}
                </div>
 
-                {/* Training Controls */}
                <div className="h-8 w-px bg-slate-700 mx-2"></div>
                
                {!status.training_active ? (
@@ -245,13 +313,10 @@ const App: React.FC = () => {
             </div>
         </header>
 
-        {/* Content Area */}
         <div className="flex-1 overflow-auto p-6 relative">
           
-          {/* Dashboard View */}
           {currentView === 'dashboard' && (
             <div className="grid grid-cols-12 gap-6 h-full">
-              {/* Top Stats Cards */}
               <div className="col-span-12 grid grid-cols-3 gap-6 h-fit">
                  <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg">
                     <p className="text-slate-500 text-xs uppercase font-bold tracking-wider">Best Reward (Avg)</p>
@@ -273,17 +338,14 @@ const App: React.FC = () => {
                  </div>
               </div>
 
-              {/* Main Chart */}
               <div className="col-span-8">
                   <MetricsChart data={metrics} />
               </div>
 
-              {/* Mini Log Preview */}
               <div className="col-span-4 h-[350px]">
                  <LogConsole logs={logs} isPaused={isLogPaused} onTogglePause={() => setIsLogPaused(!isLogPaused)} onClear={handleClearLogs} onRewardSignal={handleRewardSignal} />
               </div>
 
-              {/* Recent Activity / Status */}
               <div className="col-span-12">
                  <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-6">
                     <h3 className="text-slate-200 font-semibold mb-4">Active Configuration Summary</h3>
@@ -312,12 +374,10 @@ const App: React.FC = () => {
             </div>
           )}
 
-          {/* Config View */}
           {currentView === 'config' && (
-             <ConfigEditor config={config} onSave={(newConfig) => { setConfig(newConfig); addToast('Config Saved', '', 'success'); }} />
+             <ConfigEditor config={config} onSave={handleUpdateConfig} />
           )}
 
-          {/* AutoTrain View */}
           {currentView === 'autotrain' && (
               <AutoTrainView 
                 onLaunchAutoTrain={handleLaunchAutoTrain} 
@@ -325,7 +385,6 @@ const App: React.FC = () => {
               />
           )}
 
-           {/* Chat View */}
            {currentView === 'chat' && (
              <ChatInterface 
                 config={config} 
@@ -335,12 +394,10 @@ const App: React.FC = () => {
              />
           )}
 
-          {/* Media Gallery View (NEW) */}
           {currentView === 'media' && (
              <MediaGallery />
           )}
 
-          {/* Settings View */}
           {currentView === 'settings' && (
              <SettingsView 
                 settings={appSettings} 
@@ -348,14 +405,12 @@ const App: React.FC = () => {
              />
           )}
 
-          {/* Logs View (Full Screen) */}
           {currentView === 'logs' && (
              <div className="h-full">
                 <LogConsole logs={logs} isPaused={isLogPaused} onTogglePause={() => setIsLogPaused(!isLogPaused)} onClear={handleClearLogs} onRewardSignal={handleRewardSignal} />
              </div>
           )}
 
-          {/* Memory View */}
           {currentView === 'memory' && (
              <MemoryInspector items={experience} />
           )}
@@ -363,7 +418,6 @@ const App: React.FC = () => {
         </div>
       </main>
 
-      {/* GOD MODE AGENT OVERLAY */}
       <AgentOmnibar 
           currentView={currentView}
           activeConfig={config}
@@ -374,7 +428,6 @@ const App: React.FC = () => {
           onStopTraining={handleStop}
       />
 
-      {/* COMMAND PALETTE OVERLAY */}
       <CommandPalette 
           isOpen={isCmdOpen}
           onClose={() => setIsCmdOpen(false)}
@@ -382,26 +435,7 @@ const App: React.FC = () => {
           onAction={handleCommandAction}
       />
 
-      {/* TOAST SYSTEM */}
       <ToastSystem toasts={toasts} removeToast={removeToast} />
-
-      {/* Connection Warning Overlay (if not simulated and not connected) */}
-      {!useSimulation && !status.backend_connection && (
-          <div className="absolute inset-0 bg-black/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-center">
-              <AlertTriangle className="text-yellow-500 mb-4" size={48} />
-              <h2 className="text-2xl font-bold text-white mb-2">Backend Disconnected</h2>
-              <p className="text-slate-400 max-w-md">
-                  Cannot connect to <code className="bg-slate-800 px-1 rounded">localhost:8000</code>. 
-                  Ensure the FastAPI server is running via <br/> <code className="text-violet-400">uvicorn server:app --reload</code>
-              </p>
-              <button 
-                onClick={() => setUseSimulation(true)}
-                className="mt-6 px-6 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors"
-              >
-                  Switch to Simulation Mode
-              </button>
-          </div>
-      )}
     </div>
   );
 };

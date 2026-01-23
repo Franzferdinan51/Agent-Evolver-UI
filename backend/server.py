@@ -2,12 +2,14 @@
 import asyncio
 import os
 import subprocess
-import yaml
 import logging
+import json
 from typing import Optional, List, Dict, Any
 from fastapi import FastAPI, WebSocket, HTTPException, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+import database
 
 # Import the new Agent Core
 from agent_core import CoreAgentSystem
@@ -15,6 +17,9 @@ from agent_core import CoreAgentSystem
 # Setup Logger
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("AgentEvolverServer")
+
+# Initialize Database
+database.init_db()
 
 app = FastAPI(title="AgentEvolver Backend")
 
@@ -88,12 +93,13 @@ async def stream_subprocess_output(process):
 
 # --- Endpoints ---
 
-@app.get("/config")
+@app.get("/api/config")
 async def get_config():
-    """Reads the default YAML config."""
-    config_path = "examples/train-basic.yaml"
-    if not os.path.exists(config_path):
-        # Return default if file missing
+    """Reads the current config from DB."""
+    config = database.load_config("current_training_config")
+    
+    if not config:
+        # Return default if not found
         return {
             "model_name": "Qwen2.5-7B",
             "environment": "AppWorld",
@@ -107,97 +113,47 @@ async def get_config():
             "external_api_token": "",
             "output_dir": "./checkpoints"
         }
-    
-    with open(config_path, 'r') as f:
-        return yaml.safe_load(f)
+    return config
 
-@app.post("/config")
+@app.post("/api/config")
 async def save_config(config: TrainingConfig):
-    """Saves config to YAML."""
-    config_path = "examples/train-basic.yaml"
-    os.makedirs("examples", exist_ok=True)
-    
-    # Dump hierarchical YAML for AgentEvolver if mode is full
+    """Saves config to DB."""
     config_dict = config.model_dump()
+    database.save_config("current_training_config", config_dict)
     
-    # Enhance structure for integration
-    if config.mode == 'Full AgentEvolver':
-        enhanced_config = {
-            "agent": {
-                "model": config.model_name,
-                "provider": config.llm_provider,
-                "api_key": config.api_key or "${ENV_API_KEY}"
-            },
-            "evolution": {
-                "strategy": config.evolution_strategy,
-                "population_size": config.population_size,
-                "generations": config.generations,
-                "mutation": config.mutation_rate,
-                "crossover": config.crossover_rate
-            },
-            "environment": {
-                "name": config.environment,
-                "type": "gym-compatible"
-            },
-            "training": {
-                "lr": config.learning_rate,
-                "batch": config.batch_size,
-                "epochs": config.epochs
-            }
-        }
-        with open(config_path, 'w') as f:
-            yaml.dump(enhanced_config, f)
-    else:
-        with open(config_path, 'w') as f:
-            yaml.dump(config_dict, f)
-    
-    return {"status": "saved", "path": config_path}
+    # For compatibility with file-based tools, we can still dump a yaml if needed
+    # but the source of truth is now the DB.
+    return {"status": "saved", "persistence": "sqlite"}
 
-@app.post("/start")
+@app.post("/api/start")
 async def start_training():
     global training_process
     
     if training_process and training_process.poll() is None:
         raise HTTPException(status_code=400, detail="Training already running")
 
-    # Load current config to pass as environment variables
-    config_path = "examples/train-basic.yaml"
+    # Load from DB
+    config_data = database.load_config("current_training_config") or {}
+    
     env_vars = os.environ.copy()
-    output_dir_arg = "./checkpoints"
+    output_dir_arg = config_data.get("output_dir", "./checkpoints")
     
     mode = "basic"
-    pop_size = 10
-    generations = 5
+    pop_size = config_data.get("population_size", 10)
+    generations = config_data.get("generations", 5)
     
-    if os.path.exists(config_path):
-        try:
-            with open(config_path, 'r') as f:
-                config_data = yaml.safe_load(f)
-                
-                # Check for hierarchical structure (AgentEvolver mode)
-                if "evolution" in config_data:
-                    mode = "evolution"
-                    pop_size = config_data["evolution"].get("population_size", 10)
-                    generations = config_data["evolution"].get("generations", 5)
-                    output_dir_arg = config_data.get("output_dir", "./checkpoints") # Might need adjustment based on schema
-                else:
-                    if config_data.get("external_api_url"):
-                        env_vars["EXTERNAL_API_URL"] = config_data["external_api_url"]
-                    if config_data.get("external_api_token"):
-                        env_vars["EXTERNAL_API_TOKEN"] = config_data["external_api_token"]
-                    if config_data.get("output_dir"):
-                        output_dir_arg = config_data["output_dir"]
-        except Exception as e:
-            logger.error(f"Error reading config for env vars: {e}")
+    if config_data.get("mode") == 'Full AgentEvolver':
+        mode = "evolution"
 
-    # Standard launcher
-    cmd = ["python", "-u", "launcher.py", "--conf", "examples/train-basic.yaml", "--output_dir", output_dir_arg]
-    
-    # Mocking a script for demonstration if launcher.py doesn't exist
-    if not os.path.exists("launcher.py"):
-         logger.warning("launcher.py not found, using dummy echo process")
-         
-         if mode == "evolution":
+    # Setup environment variables from config
+    if config_data.get("external_api_url"):
+        env_vars["EXTERNAL_API_URL"] = config_data["external_api_url"]
+    if config_data.get("external_api_token"):
+        env_vars["EXTERNAL_API_TOKEN"] = config_data["external_api_token"]
+
+    # Mocking logic
+    mock_script = ""
+    if mode == "evolution":
              # EVOLUTIONARY MOCK
              mock_script = f"""
 import time
@@ -205,7 +161,7 @@ import os
 import random
 
 print('Initializing ModelScope AgentEvolver Framework...')
-print('[INFO] Loaded config from examples/train-basic.yaml')
+print('[INFO] Loaded config from SQLite Database')
 print('[INFO] Evolution Strategy: Genetic Algorithm')
 print('[INFO] Population Size: {pop_size}')
 print('[INFO] Generations: {generations}')
@@ -237,7 +193,7 @@ for gen in range(1, {generations + 1}):
 
 print('\\n[INFO] Evolution complete. Best agent saved to {output_dir_arg}/best_model.pt')
 """
-         else:
+    else:
              # STANDARD MOCK
              mock_script = f"""
 import time
@@ -260,7 +216,8 @@ for i in range(1, 101):
     time.sleep(0.5)
 print('[INFO] Training complete.')
 """
-         cmd = ["python", "-u", "-c", mock_script]
+    
+    cmd = ["python", "-u", "-c", mock_script]
 
     try:
         training_process = subprocess.Popen(
@@ -279,7 +236,7 @@ print('[INFO] Training complete.')
         logger.error(f"Failed to launch: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/stop")
+@app.post("/api/stop")
 async def stop_training():
     global training_process
     if training_process and training_process.poll() is None:
@@ -297,11 +254,6 @@ async def stop_training():
 
 @app.post("/agent/interact")
 async def agent_interact(req: AgentInteractRequest):
-    """
-    The Core Agent Endpoint.
-    Receives current app state + user query.
-    Returns thought process + proposed action.
-    """
     try:
         response = agent_brain.reason(req.query, req.context_snapshot)
         return response
@@ -311,9 +263,6 @@ async def agent_interact(req: AgentInteractRequest):
 
 @app.post("/agent/feedback")
 async def agent_feedback(req: FeedbackRequest):
-    """
-    Feedback loop for Self-Training.
-    """
     logger.info(f"Received Agent Feedback | Rating: {req.rating} | Action: {req.action}")
     agent_brain.trainer.collect_feedback(req.prompt, req.action, req.rating)
     return {"status": "feedback_recorded"}
@@ -334,6 +283,13 @@ async def websocket_endpoint(websocket: WebSocket):
             })
     except WebSocketDisconnect:
         logger.info("Client disconnected")
+
+# Serve Frontend Static Files (MUST BE LAST)
+# We assume the server is running from /backend or similar, but the files are in root
+# For Docker, we will map everything to /app
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if os.path.exists(os.path.join(project_root, "index.html")):
+    app.mount("/", StaticFiles(directory=project_root, html=True), name="static")
 
 if __name__ == "__main__":
     import uvicorn

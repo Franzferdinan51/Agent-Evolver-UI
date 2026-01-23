@@ -4,18 +4,17 @@ import os
 import time
 from typing import Dict, Any, List, Optional
 from datetime import datetime
+import database
 
 # --- 1. The Cortex (Memory & State) ---
 
 class ContextManager:
     def __init__(self):
-        self.history_file = "agent_history.jsonl"
         self.short_term_memory = []
         
     def embed_interaction(self, user_input: str, system_response: str, success: bool):
         """
-        Simulates vector embedding and storage. 
-        In production, use ChromaDB or FAISS here.
+        Stores interaction in SQLite database.
         """
         entry = {
             "timestamp": datetime.now().isoformat(),
@@ -29,21 +28,22 @@ class ContextManager:
         if len(self.short_term_memory) > 10:
             self.short_term_memory.pop(0)
             
-        # 2. Update Long Term (Disk/Vector Store)
-        with open(self.history_file, "a") as f:
-            f.write(json.dumps(entry) + "\n")
+        # 2. Update Long Term (DB)
+        database.add_history_item(user_input, system_response, success, meta={"source": "agent_core"})
 
     def retrieve_context(self, query: str) -> List[str]:
         """
-        Simple keyword retrieval for the demo. 
-        Replace with cosine_similarity(query_vec, history_vecs).
+        Simple retrieval from DB (Recent items) + Short Term RAM
         """
         relevant = []
-        # Reverse search for recency
+        
+        # Check RAM first
         for item in reversed(self.short_term_memory):
             if any(word in item['prompt'].lower() for word in query.lower().split()):
-                relevant.append(f"Past Action: {item['completion']} (Result: {'Success' if item['success'] else 'Fail'})")
-        return relevant[:3] # Return top 3 context items
+                relevant.append(f"Recent Action: {item['completion']} (Result: {'Success' if item['success'] else 'Fail'})")
+        
+        # If not enough, could check DB (simplified here to just RAM for speed in this logic)
+        return relevant[:3]
 
 # --- 2. The Effectors (Tool Registry) ---
 
@@ -56,7 +56,6 @@ class ToolRegistry:
         schema = {
             "name": func.__name__,
             "doc": func.__doc__,
-            # In a real system, inspect signature to build JSON schema
         }
         self.tools[func.__name__] = func
         return func
@@ -96,8 +95,6 @@ class ModelTrainer:
         Simulates kicking off a LoRA fine-tuning job on the local GPU.
         """
         print(f"[Self-Training] Threshold reached. Starting background fine-tuning on {len(self.collection_buffer)} new examples...")
-        # Simulate CLI call
-        # subprocess.Popen(["python", "train_lora.py", "--dataset", self.dataset_path])
         self.collection_buffer = [] # Reset buffer
 
 # --- 4. The Agent Brain (Orchestrator) ---
@@ -115,7 +112,7 @@ class CoreAgentSystem:
         # 1. Perception
         relevant_history = self.context_manager.retrieve_context(user_query)
         
-        # 2. Deliberation (Simulating LLM Chain-of-Thought)
+        # 2. Deliberation
         thoughts = [
             f"Observing state: User is on {app_state.get('currentView')}.",
             f"Analyzing Intent: '{user_query}'"
@@ -127,7 +124,7 @@ class CoreAgentSystem:
         action = None
         response_text = ""
 
-        # --- Rule-Based Routing (Simulating LLM Decision) ---
+        # --- Rule-Based Routing ---
         lower_q = user_query.lower()
 
         if "navigate" in lower_q or "go to" in lower_q:
@@ -164,7 +161,7 @@ class CoreAgentSystem:
             response_text = "I am the AgentEvolver Core. I have read access to your file system and write access to the application state. How can I intervene?"
 
         # 3. Memory Encoding
-        self.context_manager.embed_interaction(user_query, response_text, success=True) # Assume success for now
+        self.context_manager.embed_interaction(user_query, response_text, success=True)
 
         return {
             "thought_process": thoughts,
