@@ -7,7 +7,7 @@
 ![Status](https://img.shields.io/badge/status-active-success.svg) 
 ![Tech](https://img.shields.io/badge/stack-React_19_|_FastAPI_|_Gemini-violet)
 ![Python](https://img.shields.io/badge/python-3.9+-yellow.svg)
-![Docker](https://img.shields.io/badge/docker-ready-blue)
+![Local AI](https://img.shields.io/badge/support-Ollama_|_LM_Studio-green)
 
 **AgentEvolver Dashboard** is a cutting-edge, mission-control interface designed to bridge the gap between complex evolutionary training frameworks (specifically **ModelScope AgentEvolver**) and human operators. It provides a unified, real-time environment for configuring, training, monitoring, and interacting with evolving large language model (LLM) agents.
 
@@ -23,12 +23,17 @@ It transforms static training scripts into a **Two-Way API Gateway**, allowing e
 - **Real-time Telemetry:** Monitor Reward curves, Success Rates, and Loss metrics with millisecond-latency via WebSockets.
 - **Visual Memory Inspector:** Debug agent trajectories step-by-step, visualizing the chain of thought, tool usage, and environmental feedback.
 
+### 🔓 Local & Private AI Support
+- **Bring Your Own Model (BYOM):** Native integration with local inference servers like **Ollama**, **LM Studio**, **vLLM**, or **LocalAI**.
+- **Offline Evolution:** Run genetic algorithms and training loops entirely on your local hardware (GPU required) without API costs or privacy concerns.
+- **OpenAI-Compatible:** Supports any provider that adheres to the OpenAI Chat Completions API standard (configure via Base URL in Settings).
+
 ### 💎 Gemini & Multimodal Integration
 - **Deep Reasoning MRI:** Visualize the agent's hidden "thought process" using the **Agent MRI** component (powered by Gemini 3 Thinking Mode).
 - **Generative Media Studio:** Create and manage assets using **Veo** (Video Generation) and **Imagen 3** (High-Fidelity Image Generation) directly from the chat.
 - **Gemini Live API:** Engage in real-time, low-latency voice conversations with your agents for natural language debugging and alignment.
 
-### 🔌 External Integration Gateway (New)
+### 🔌 External Integration Gateway
 - **Ingress API:** Push metrics, logs, and rewards from external applications (e.g., Unity, Unreal Engine, Custom Python Scripts) directly to the dashboard visualization.
 - **Egress Webhooks:** Configure webhooks to notify your external infrastructure when training starts, epochs complete, or new checkpoints are saved.
 - **Secure Auth:** Manage Service Keys and Webhook Secrets via the Settings UI.
@@ -70,7 +75,8 @@ The system follows a modern decoupled architecture:
 ### Prerequisites
 - **Python 3.9+** (if running manually)
 - **Git** (Required to fetch the AgentEvolver library).
-- **Google Cloud API Key** (Required for Chat, Media, and Live features).
+- **Google Cloud API Key** (Required *only* for Chat, Media, and Live features).
+- **Local LLM Runner** (Optional: LM Studio/Ollama if running offline).
 - **Docker** (Optional, for containerized run).
 
 ### ⚡ Quick Start (Windows)
@@ -149,20 +155,6 @@ curl -X POST http://localhost:8000/api/integration/telemetry \
   }'
 ```
 
-### 3. Receive Events (Egress)
-If you configured a Webhook URL, your server will receive POST requests:
-
-```json
-{
-  "event": "TRAINING_COMPLETE",
-  "timestamp": "2023-10-27T10:00:00",
-  "data": {
-    "status": "success",
-    "timestamp": "..."
-  }
-}
-```
-
 ---
 
 ## 📖 Usage Scenarios
@@ -174,12 +166,12 @@ If you configured a Webhook URL, your server will receive POST requests:
 4.  Watch the **Memory Inspector** to see how the agent learns to navigate the map.
 5.  Use the **Human Feedback** slider in the Log Console to manually penalize "stuck" behavior.
 
-### Scenario B: Optimizing a RAG Pipeline
-1.  Select **Task Type** -> **AppWorld** (or Custom).
-2.  Configure the **Gemini 3 Pro** model for the agent brain.
-3.  Turn on **Thinking Mode** in the Chat Interface.
-4.  Ask complex queries and observe the **Agent MRI** to see the retrieval steps.
-5.  Save successful trajectories to the database for future fine-tuning.
+### Scenario B: Offline Privacy Mode (Local AI)
+1.  Start **LM Studio** or **Ollama** (e.g., `ollama run llama3`).
+2.  In Dashboard, go to **Settings > Primary Chat Provider**.
+3.  Select **Ollama** or **LM Studio**.
+4.  Set Base URL (e.g., `http://localhost:11434/v1`).
+5.  The dashboard will now use your local GPU for all reasoning and training tasks. No data leaves your machine.
 
 ---
 
