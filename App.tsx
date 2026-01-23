@@ -13,7 +13,7 @@ import AgentOmnibar from './components/AgentOmnibar';
 import CommandPalette from './components/CommandPalette';
 import ToastSystem from './components/ToastSystem';
 import { View, TrainingConfig, LogMessage, MetricPoint, ExperienceItem, SystemStatus, AppSettings, Toast } from './types';
-import { Play, Square, Wifi, WifiOff, AlertTriangle, Trophy, Target, Zap, Clock, ArrowUp, Cpu, HardDrive, Layout, Activity, Server, Wand2, Settings, Terminal } from 'lucide-react';
+import { Play, Square, Wifi, WifiOff, AlertTriangle, Trophy, Target, Zap, Clock, ArrowUp, Cpu, HardDrive, Layout, Activity, Server, Wand2, Settings, Terminal, DownloadCloud } from 'lucide-react';
 import { generateMockLog, generateMockMetrics, MOCK_EXPERIENCE } from './services/mockService';
 
 const App: React.FC = () => {
@@ -24,6 +24,7 @@ const App: React.FC = () => {
   
   const [isCmdOpen, setIsCmdOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [bestAgentAvailable, setBestAgentAvailable] = useState(false);
 
   const [status, setStatus] = useState<SystemStatus>({
     training_active: false,
@@ -90,20 +91,49 @@ const App: React.FC = () => {
               socket.onopen = () => console.log("WebSocket connected");
               socket.onmessage = (event) => {
                   const log = JSON.parse(event.data);
-                  setLogs(prev => [...prev.slice(-99), log]);
                   
-                  // Also parse for metrics if standard format
+                  // Handle Metrics (Structured JSON from EvolutionService)
                   if (log.message.includes('[METRIC]')) {
-                      // Simple parse logic for mock metrics sent from server
-                      // format: [METRIC] step=10 reward=0.5 success=0.1
-                      const parts = log.message.split(' ');
-                      const step = parseInt(parts[1]?.split('=')[1] || '0');
-                      const reward = parseFloat(parts[2]?.split('=')[1] || '0');
-                      const success = parseFloat(parts[3]?.split('=')[1] || '0');
-                      if (step > 0) {
-                          setMetrics(prev => [...prev.slice(-49), { step, reward, success_rate: success, loss: 0 }]);
+                      try {
+                          // Extract JSON part: [METRIC] {"step":...}
+                          const jsonStr = log.message.replace('[METRIC]', '').trim();
+                          
+                          // Check if it's the old format or new JSON format
+                          if (jsonStr.startsWith('{')) {
+                              const metricData = JSON.parse(jsonStr);
+                              setMetrics(prev => [...prev.slice(-49), { 
+                                  step: metricData.step, 
+                                  reward: metricData.reward, 
+                                  success_rate: metricData.success_rate, 
+                                  loss: metricData.loss 
+                              }]);
+                              
+                              // Don't clutter logs with raw metric JSON
+                              return; 
+                          } else {
+                             // Fallback for mockService format "step=10 ..."
+                             const parts = log.message.split(' ');
+                             const step = parseInt(parts[1]?.split('=')[1] || '0');
+                             const reward = parseFloat(parts[2]?.split('=')[1] || '0');
+                             const success = parseFloat(parts[3]?.split('=')[1] || '0');
+                             if (step > 0) {
+                                 setMetrics(prev => [...prev.slice(-49), { step, reward, success_rate: success, loss: 0 }]);
+                             }
+                          }
+                      } catch (e) {
+                          console.error("Failed to parse metric", e);
                       }
                   }
+
+                  // Handle Completion
+                  if (log.message.includes('Evolution process completed successfully')) {
+                      setStatus(prev => ({ ...prev, training_active: false }));
+                      setBestAgentAvailable(true);
+                      addToast('Evolution Complete', 'Best agent is ready to load.', 'success');
+                  }
+
+                  // Standard Logging
+                  setLogs(prev => [...prev.slice(-99), log]);
               };
               socket.onerror = () => {
                   console.log("WebSocket error");
@@ -132,6 +162,21 @@ const App: React.FC = () => {
 
   const removeToast = (id: string) => {
       setToasts(prev => prev.filter(t => t.id !== id));
+  };
+
+  const handleLoadBestAgent = async () => {
+      try {
+          const res = await fetch('/api/checkpoint/best');
+          if (res.ok) {
+              const data = await res.json();
+              addToast('Agent Loaded', `Loaded ID: ${data.id} (Reward: ${data.metrics.reward})`, 'success');
+              // Switch to chat and notify user (in a real app, this would update the chat context)
+              setCurrentView('chat');
+              setBestAgentAvailable(false);
+          }
+      } catch(e) {
+          addToast('Load Failed', 'Could not retrieve checkpoint', 'error');
+      }
   };
 
   // Simulation Loop (Fallback)
@@ -165,6 +210,8 @@ const App: React.FC = () => {
 
   const handleLaunch = async (overrideEnv?: string) => {
     setStatus(prev => ({ ...prev, training_active: true }));
+    setMetrics([]); // Reset metrics for new run
+    setBestAgentAvailable(false);
     addToast('Training Started', `Pipeline launched for ${config.model_name}`, 'success');
     
     if (status.backend_connection && !useSimulation) {
@@ -287,6 +334,16 @@ const App: React.FC = () => {
             </div>
             
             <div className="flex items-center gap-4">
+               {bestAgentAvailable && (
+                    <button 
+                        onClick={handleLoadBestAgent}
+                        className="flex items-center gap-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 px-3 py-1.5 rounded-lg text-xs font-bold animate-pulse"
+                    >
+                        <DownloadCloud size={14} />
+                        Load Best Agent
+                    </button>
+               )}
+
                <button 
                  onClick={() => setUseSimulation(!useSimulation)}
                  className="text-xs text-slate-500 hover:text-slate-300 underline decoration-dashed"

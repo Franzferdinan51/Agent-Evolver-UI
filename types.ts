@@ -37,6 +37,13 @@ export interface GeminiConfig {
   voiceName: string;
 }
 
+export interface IntegrationConfig {
+    serviceKey: string; // The key external apps use to call US
+    webhookUrl: string; // The URL we call events to
+    webhookSecret: string;
+    enabled: boolean;
+}
+
 export interface AppSettings {
   // LLM Connection (Chat Interface)
   provider: 'OpenAI' | 'Anthropic' | 'LM Studio' | 'Ollama' | 'vLLM' | 'Google Gemini';
@@ -58,6 +65,9 @@ export interface AppSettings {
 
   // Gemini Specifics
   gemini: GeminiConfig;
+
+  // External Integration
+  integration?: IntegrationConfig;
 }
 
 // --- NEW AGENT SPECIFIC SETTINGS ---
@@ -81,7 +91,7 @@ export interface MetricPoint {
 export interface LogMessage {
   id: string;
   timestamp: string;
-  level: 'INFO' | 'WARNING' | 'ERROR' | 'DEBUG' | 'HUMAN_FEEDBACK';
+  level: 'INFO' | 'WARNING' | 'ERROR' | 'DEBUG' | 'HUMAN_FEEDBACK' | 'METRIC';
   message: string;
 }
 

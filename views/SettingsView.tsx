@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { AppSettings, GeminiConfig } from '../types';
-import { Save, Server, Monitor, Volume2, Shield, RefreshCw, CheckCircle2, XCircle, Info, Sparkles, MapPin, Search as SearchIcon, Brain, Mic } from 'lucide-react';
+
+import React, { useState, useEffect } from 'react';
+import { AppSettings, GeminiConfig, IntegrationConfig } from '../types';
+import { Save, Server, Monitor, Volume2, Shield, RefreshCw, CheckCircle2, XCircle, Info, Sparkles, MapPin, Search as SearchIcon, Brain, Mic, Webhook, Key, Copy, Network } from 'lucide-react';
 
 interface SettingsViewProps {
   settings: AppSettings;
@@ -28,6 +29,25 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings: initialSettings, 
   const [settings, setSettings] = useState<AppSettings>(initialSettings);
   const [connectionStatus, setConnectionStatus] = useState<'idle' | 'checking' | 'connected' | 'error'>('idle');
   const [detectedModels, setDetectedModels] = useState<string[]>([]);
+  const [systemIp, setSystemIp] = useState("Loading...");
+
+  useEffect(() => {
+      // Mock fetching system info
+      setSystemIp(window.location.host);
+      
+      // Init integration config if missing
+      if (!settings.integration) {
+          setSettings(prev => ({
+              ...prev,
+              integration: {
+                  serviceKey: crypto.randomUUID().replace(/-/g, ''),
+                  webhookUrl: '',
+                  webhookSecret: '',
+                  enabled: false
+              }
+          }));
+      }
+  }, []);
 
   const handleChange = (field: keyof AppSettings, value: any) => {
     setSettings(prev => ({ ...prev, [field]: value }));
@@ -38,6 +58,18 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings: initialSettings, 
           ...prev,
           gemini: { ...prev.gemini, [field]: value }
       }));
+  };
+
+  const handleIntegrationChange = (field: keyof IntegrationConfig, value: any) => {
+      setSettings(prev => ({
+          ...prev,
+          integration: { ...(prev.integration || {} as IntegrationConfig), [field]: value }
+      }));
+  };
+
+  const regenerateKey = () => {
+      const newKey = crypto.randomUUID().replace(/-/g, '');
+      handleIntegrationChange('serviceKey', newKey);
   };
 
   const checkConnection = async () => {
@@ -84,6 +116,78 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings: initialSettings, 
             Save Configuration
         </button>
       </div>
+
+      {/* Developer API & Integration (NEW SECTION) */}
+      <section className="bg-slate-900/50 border border-slate-800 rounded-xl p-6 backdrop-blur-sm relative overflow-hidden group">
+         <div className="absolute -left-10 -top-10 w-32 h-32 bg-violet-500/10 rounded-full blur-3xl group-hover:bg-violet-500/20 transition-all"></div>
+         <h3 className="text-lg font-semibold text-slate-200 mb-6 flex items-center gap-2 relative z-10">
+            <Webhook className="text-pink-500" size={20} />
+            Developer API & Integration
+         </h3>
+
+         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
+            {/* INCOMING */}
+            <div className="space-y-4">
+                <div className="flex items-center gap-2 text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">
+                    <Network size={14} /> Incoming Connections (Ingress)
+                </div>
+                <p className="text-xs text-slate-500 mb-4">
+                    External applications can submit jobs or push telemetry metrics to this dashboard using the API below.
+                </p>
+
+                <div className="space-y-1">
+                    <LabelWithTooltip label="Base Endpoint" tooltip="The root URL for external apps to connect to." />
+                    <code className="block w-full bg-black/40 border border-slate-800 rounded px-3 py-2 text-xs text-emerald-400 font-mono">
+                        http://{systemIp}/api/integration
+                    </code>
+                </div>
+
+                <div className="space-y-1">
+                    <LabelWithTooltip label="Service API Key" tooltip="The 'X-Service-Key' header required for external apps to authenticate." />
+                    <div className="flex gap-2">
+                        <div className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 font-mono text-sm flex items-center justify-between">
+                             <span>{settings.integration?.serviceKey || 'Generating...'}</span>
+                        </div>
+                        <button onClick={regenerateKey} className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700" title="Regenerate Key">
+                            <RefreshCw size={16} className="text-slate-400"/>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {/* OUTGOING */}
+            <div className="space-y-4 pl-0 md:pl-8 md:border-l border-slate-800">
+                <div className="flex items-center gap-2 text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">
+                    <Webhook size={14} /> Outgoing Webhooks (Egress)
+                </div>
+                <p className="text-xs text-slate-500 mb-4">
+                    Send events (Training Started, Epoch Complete) to your external application logic.
+                </p>
+
+                <div className="space-y-1">
+                     <LabelWithTooltip label="Webhook URL" tooltip="The external URL where we will POST JSON event data." />
+                     <input 
+                        type="text" 
+                        value={settings.integration?.webhookUrl || ''}
+                        onChange={(e) => handleIntegrationChange('webhookUrl', e.target.value)}
+                        placeholder="https://your-app.com/api/callbacks/agent-evolver"
+                        className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2 text-slate-200 focus:ring-2 focus:ring-pink-500 outline-none text-sm font-mono"
+                    />
+                </div>
+
+                 <div className="space-y-1">
+                     <LabelWithTooltip label="Signing Secret" tooltip="Sent as 'X-Agent-Signature' header for verification." />
+                     <input 
+                        type="password" 
+                        value={settings.integration?.webhookSecret || ''}
+                        onChange={(e) => handleIntegrationChange('webhookSecret', e.target.value)}
+                        placeholder="Secret Key"
+                        className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2 text-slate-200 focus:ring-2 focus:ring-pink-500 outline-none text-sm font-mono"
+                    />
+                </div>
+            </div>
+         </div>
+      </section>
 
       {/* Gemini Specific Settings */}
       <section className="bg-slate-900/50 border border-slate-800 rounded-xl p-6 backdrop-blur-sm relative overflow-hidden">
@@ -290,7 +394,6 @@ const SettingsView: React.FC<SettingsViewProps> = ({ settings: initialSettings, 
                     <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${settings.streamResponse ? 'translate-x-5' : 'translate-x-1'}`} />
                 </button>
             </div>
-            {/* ... other settings ... */}
         </div>
       </section>
     </div>

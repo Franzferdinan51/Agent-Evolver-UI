@@ -15,6 +15,7 @@ AgentEvolver Dashboard is a modern, high-performance interface designed to bridg
 - **Evolutionary Strategies:** Native support for configuring Genetic Algorithms (GA) and Evolutionary Strategies (ES).
 - **AutoTrain Pipeline:** A wizard-style interface to set up Supervised Fine-Tuning (SFT), DPO, or Evolution tasks.
 - **Real-time Metrics:** Monitor Reward, Success Rate, and Loss curves with live updates via WebSockets.
+- **Enhanced Status Monitoring:** New visual indicators for system health, backend connection status, and training progress bars.
 
 ### 💎 Gemini & Multimodal Integration
 - **Deep Reasoning:** Visualize the agent's "thought process" using the **Agent MRI** component (powered by Gemini 3 Thinking Mode).
@@ -22,7 +23,7 @@ AgentEvolver Dashboard is a modern, high-performance interface designed to bridg
 - **Live Voice Interaction:** Real-time, low-latency voice conversation with agents using the Gemini Live API.
 
 ### 🕹️ "God Mode" & UX
-- **Agent Omnibar:** A natural language command interface that controls the dashboard itself.
+- **Agent Omnibar:** A natural language command interface that controls the dashboard itself. Now features organized configuration groups ("Core Intelligence", "Operational Parameters") with detailed tooltips.
 - **Matrix Console:** A cyberpunk-styled log viewer with "Zen Mode" and a real-time Human Feedback slider.
 
 ### 💾 Persistence & Docker
@@ -50,7 +51,14 @@ AgentEvolver Dashboard is a modern, high-performance interface designed to bridg
 - **Python 3.9+** or **Docker**
 - **Google Cloud API Key** (Required for Chat, Media, and Live features).
 
-### Option A: Docker (Recommended)
+### ⚡ Quick Start (Windows)
+We provide a unified launcher script for Windows users that handles virtual environment creation, dependency installation, and server startup automatically.
+
+1. Double-click `start.bat`.
+2. Follow the prompt to enter your Google Cloud API Key (optional but recommended).
+3. The server will start, and the dashboard will be accessible at `http://localhost:8000`.
+
+### 🐳 Option A: Docker (Cross-Platform)
 
 Run the entire stack (Frontend + Backend + DB) with a single command.
 
@@ -66,11 +74,13 @@ Run the entire stack (Frontend + Backend + DB) with a single command.
 
 3. Access the dashboard at `http://localhost:8000`.
 
-### Option B: Manual Setup
+### 🛠️ Option B: Manual Setup (Linux/Mac)
 
 1. **Backend Setup**
    ```bash
    cd backend
+   python3 -m venv .venv
+   source .venv/bin/activate
    pip install -r requirements.txt
    uvicorn server:app --reload --host 0.0.0.0 --port 8000
    ```
@@ -93,6 +103,11 @@ Run the entire stack (Frontend + Backend + DB) with a single command.
 1. Go to the **Live Logs** or **Dashboard** view.
 2. While training is running, use the **Human Reward Slider**.
 3. Feedback is stored in the database for RLHF fine-tuning.
+
+### Agent Interactions
+1. Open the **Chat & Tools** view or click the **Omnibar** (Processor Icon).
+2. Use natural language to command the dashboard (e.g., *"Set learning rate to 0.005 and start training"*).
+3. The Agent Brain (powered by Gemini/OpenAI/Local) will execute dashboard actions on your behalf.
 
 ---
 
