@@ -13,7 +13,7 @@ import AgentOmnibar from './components/AgentOmnibar';
 import CommandPalette from './components/CommandPalette';
 import ToastSystem from './components/ToastSystem';
 import { View, TrainingConfig, LogMessage, MetricPoint, ExperienceItem, SystemStatus, AppSettings, Toast } from './types';
-import { Play, Square, Wifi, WifiOff, AlertTriangle } from 'lucide-react';
+import { Play, Square, Wifi, WifiOff, AlertTriangle, Trophy, Target, Zap, Clock, ArrowUp, Cpu, HardDrive, Layout, Activity, Server, Wand2, Settings, Terminal } from 'lucide-react';
 import { generateMockLog, generateMockMetrics, MOCK_EXPERIENCE } from './services/mockService';
 
 const App: React.FC = () => {
@@ -267,12 +267,22 @@ const App: React.FC = () => {
     <div className="flex h-screen bg-slate-950 text-slate-200 font-sans overflow-hidden">
       <Sidebar currentView={currentView} onChangeView={setCurrentView} />
       
-      <main className="flex-1 flex flex-col h-full relative">
-        <header className="h-16 border-b border-slate-800 bg-slate-900/50 backdrop-blur flex items-center justify-between px-6 z-10">
+      <main className="flex-1 flex flex-col h-full relative overflow-hidden">
+        
+        {/* Modern Header */}
+        <header className="h-16 border-b border-slate-800 bg-slate-950/80 backdrop-blur-sm flex items-center justify-between px-6 z-10 shrink-0">
             <div className="flex items-center gap-4">
-                <h2 className="text-xl font-semibold text-white capitalize">{currentView === 'media' ? 'Media Gallery' : currentView === 'memory' ? 'Memory' : currentView === 'chat' ? 'Chat & Tools' : currentView === 'autotrain' ? 'AutoTrain' : currentView}</h2>
-                <div className="hidden md:flex items-center gap-2 text-xs text-slate-500 bg-slate-900 border border-slate-800 px-2 py-1 rounded-md">
+                <h2 className="text-lg font-bold text-white tracking-wide capitalize flex items-center gap-2">
+                   {currentView === 'dashboard' && <Layout size={18} className="text-violet-500" />}
+                   {currentView === 'autotrain' && <Wand2 size={18} className="text-violet-500" />}
+                   {currentView === 'config' && <Settings size={18} className="text-violet-500" />}
+                   {currentView === 'chat' && <Activity size={18} className="text-violet-500" />}
+                   {currentView === 'logs' && <AlertTriangle size={18} className="text-violet-500" />}
+                   {currentView === 'dashboard' ? 'Mission Control' : currentView.replace('-', ' ')}
+                </h2>
+                <div className="hidden md:flex items-center gap-2 text-[10px] text-slate-500 bg-slate-900 border border-slate-800 px-2 py-1 rounded-md">
                     <span className="font-mono">⌘K</span>
+                    <span>to search</span>
                 </div>
             </div>
             
@@ -281,92 +291,221 @@ const App: React.FC = () => {
                  onClick={() => setUseSimulation(!useSimulation)}
                  className="text-xs text-slate-500 hover:text-slate-300 underline decoration-dashed"
                >
-                 {useSimulation ? 'Running Simulation' : 'Connected to Backend'}
+                 {useSimulation ? 'Simulation Mode' : 'Live Connection'}
                </button>
 
-               <div className={`flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border ${
-                   status.backend_connection && !useSimulation ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-red-500/10 border-red-500/20 text-red-500'
+               <div className={`flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold border ${
+                   status.backend_connection && !useSimulation ? 'bg-emerald-500/5 border-emerald-500/20 text-emerald-500' : 'bg-red-500/5 border-red-500/20 text-red-500'
                }`}>
                   {status.backend_connection && !useSimulation ? <Wifi size={14} /> : <WifiOff size={14} />}
-                  {status.backend_connection && !useSimulation ? 'Online' : 'Offline'}
+                  {status.backend_connection && !useSimulation ? 'SYSTEM ONLINE' : 'DISCONNECTED'}
                </div>
 
-               <div className="h-8 w-px bg-slate-700 mx-2"></div>
+               <div className="h-6 w-px bg-slate-800 mx-2"></div>
                
                {!status.training_active ? (
                    <button 
                      onClick={() => handleLaunch()}
-                     className="flex items-center gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white px-5 py-2 rounded-lg font-medium shadow-lg shadow-violet-500/25 transition-all active:scale-95"
+                     className="flex items-center gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white px-4 py-1.5 rounded-lg text-sm font-semibold shadow-lg shadow-violet-500/25 transition-all active:scale-95 border border-white/10"
                    >
-                     <Play size={16} fill="currentColor" />
-                     Launch Experiment
+                     <Play size={14} fill="currentColor" />
+                     Start Run
                    </button>
                ) : (
                    <button 
                      onClick={handleStop}
-                     className="flex items-center gap-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/50 px-5 py-2 rounded-lg font-medium transition-all active:scale-95"
+                     className="flex items-center gap-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/50 px-4 py-1.5 rounded-lg text-sm font-semibold transition-all active:scale-95"
                    >
-                     <Square size={16} fill="currentColor" />
-                     Stop Training
+                     <Square size={14} fill="currentColor" />
+                     Stop Run
                    </button>
                )}
             </div>
         </header>
 
-        <div className="flex-1 overflow-auto p-6 relative">
+        <div className="flex-1 overflow-y-auto p-6 relative custom-scroll">
           
           {currentView === 'dashboard' && (
-            <div className="grid grid-cols-12 gap-6 h-full">
-              <div className="col-span-12 grid grid-cols-3 gap-6 h-fit">
-                 <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg">
-                    <p className="text-slate-500 text-xs uppercase font-bold tracking-wider">Best Reward (Avg)</p>
-                    <p className="text-3xl font-mono text-white mt-1">
-                        {metrics.length > 0 ? Math.max(...metrics.map(m => m.reward)).toFixed(4) : '0.0000'}
+            <div className="space-y-6 max-w-7xl mx-auto">
+              {/* Top Metrics Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                 {/* Card 1: Reward */}
+                 <div className="bg-slate-900/50 border border-slate-800 p-4 rounded-xl relative overflow-hidden group hover:border-violet-500/30 transition-all">
+                    <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
+                        <Trophy size={48} className="text-violet-500" />
+                    </div>
+                    <p className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">Peak Reward</p>
+                    <div className="flex items-baseline gap-2">
+                         <span className="text-2xl font-mono text-white font-bold">
+                             {metrics.length > 0 ? Math.max(...metrics.map(m => m.reward)).toFixed(4) : '0.0000'}
+                         </span>
+                         <span className="text-xs text-emerald-500 flex items-center font-bold bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                             <ArrowUp size={10} className="mr-0.5"/> 
+                             +12%
+                         </span>
+                    </div>
+                    <div className="w-full h-1 bg-slate-800 mt-3 rounded-full overflow-hidden">
+                        <div className="h-full bg-violet-500 w-3/4 rounded-full"></div>
+                    </div>
+                 </div>
+
+                 {/* Card 2: Success Rate */}
+                 <div className="bg-slate-900/50 border border-slate-800 p-4 rounded-xl relative overflow-hidden group hover:border-emerald-500/30 transition-all">
+                    <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
+                        <Target size={48} className="text-emerald-500" />
+                    </div>
+                    <p className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">Success Rate</p>
+                    <div className="flex items-baseline gap-2">
+                         <span className="text-2xl font-mono text-white font-bold">
+                            {metrics.length > 0 ? (metrics[metrics.length - 1].success_rate * 100).toFixed(1) : '0.0'}%
+                         </span>
+                         <span className="text-xs text-slate-500 font-mono">
+                            / 100%
+                         </span>
+                    </div>
+                     <div className="w-full h-1 bg-slate-800 mt-3 rounded-full overflow-hidden">
+                        <div className="h-full bg-emerald-500 w-[65%] rounded-full"></div>
+                    </div>
+                 </div>
+
+                 {/* Card 3: Total Steps */}
+                 <div className="bg-slate-900/50 border border-slate-800 p-4 rounded-xl relative overflow-hidden group hover:border-blue-500/30 transition-all">
+                    <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
+                        <Zap size={48} className="text-blue-500" />
+                    </div>
+                    <p className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">Global Step</p>
+                    <div className="flex items-baseline gap-2">
+                         <span className="text-2xl font-mono text-white font-bold">
+                            {metrics.length > 0 ? metrics[metrics.length - 1].step.toLocaleString() : 0}
+                         </span>
+                    </div>
+                    <p className="text-[10px] text-slate-500 mt-3 font-mono">
+                        ~145 steps / sec
                     </p>
                  </div>
-                 <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg">
-                    <p className="text-slate-500 text-xs uppercase font-bold tracking-wider">Current Success Rate</p>
-                    <p className="text-3xl font-mono text-emerald-400 mt-1">
-                        {metrics.length > 0 ? (metrics[metrics.length - 1].success_rate * 100).toFixed(1) : '0.0'}%
-                    </p>
-                 </div>
-                 <div className="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-lg">
-                    <p className="text-slate-500 text-xs uppercase font-bold tracking-wider">Total Steps</p>
-                    <p className="text-3xl font-mono text-violet-400 mt-1">
-                        {metrics.length > 0 ? metrics[metrics.length - 1].step : 0}
+
+                 {/* Card 4: Est Time */}
+                 <div className="bg-slate-900/50 border border-slate-800 p-4 rounded-xl relative overflow-hidden group hover:border-amber-500/30 transition-all">
+                    <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
+                        <Clock size={48} className="text-amber-500" />
+                    </div>
+                    <p className="text-slate-500 text-[10px] font-bold uppercase tracking-wider mb-1">Est. Remaining</p>
+                    <div className="flex items-baseline gap-2">
+                         <span className="text-2xl font-mono text-white font-bold">
+                            04:12:30
+                         </span>
+                    </div>
+                     <p className="text-[10px] text-amber-500/80 mt-3 font-mono">
+                        Epoch 3 / {config.epochs}
                     </p>
                  </div>
               </div>
 
-              <div className="col-span-8">
-                  <MetricsChart data={metrics} />
+              {/* Main Viz & Logs */}
+              <div className="grid grid-cols-12 gap-6 h-[450px]">
+                  <div className="col-span-12 lg:col-span-8 h-full">
+                      <MetricsChart data={metrics} />
+                  </div>
+                  <div className="col-span-12 lg:col-span-4 h-full flex flex-col gap-4">
+                       <div className="flex-1 flex flex-col bg-slate-900/50 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+                          <div className="px-4 py-2 border-b border-slate-800 bg-slate-900/80 flex justify-between items-center backdrop-blur-sm">
+                             <div className="flex items-center gap-2">
+                                <Terminal size={14} className="text-slate-400" />
+                                <span className="text-xs font-bold text-slate-300 uppercase tracking-wide">Live Stream</span>
+                             </div>
+                             <div className="flex gap-1.5">
+                                <div className="w-1.5 h-1.5 rounded-full bg-slate-700"></div>
+                                <div className="w-1.5 h-1.5 rounded-full bg-slate-700"></div>
+                             </div>
+                          </div>
+                          <div className="flex-1 overflow-hidden relative">
+                              {/* Overlay gradient for fade effect at top */}
+                              <div className="absolute top-0 left-0 right-0 h-4 bg-gradient-to-b from-slate-900/50 to-transparent z-10 pointer-events-none"></div>
+                              <LogConsole logs={logs} isPaused={isLogPaused} onTogglePause={() => setIsLogPaused(!isLogPaused)} onClear={handleClearLogs} onRewardSignal={handleRewardSignal} />
+                          </div>
+                       </div>
+                  </div>
               </div>
 
-              <div className="col-span-4 h-[350px]">
-                 <LogConsole logs={logs} isPaused={isLogPaused} onTogglePause={() => setIsLogPaused(!isLogPaused)} onClear={handleClearLogs} onRewardSignal={handleRewardSignal} />
-              </div>
+              {/* System & Config Status */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                 {/* Active Config Panel */}
+                 <div className="col-span-2 bg-slate-900/50 border border-slate-800 rounded-xl p-5 backdrop-blur-sm flex flex-col justify-between">
+                    <div>
+                        <h3 className="text-sm font-bold text-slate-200 mb-4 flex items-center gap-2">
+                            <Server size={16} className="text-violet-400" />
+                            Active Configuration
+                        </h3>
+                        <div className="grid grid-cols-4 gap-4 text-xs">
+                            <div className="space-y-1">
+                                <span className="text-slate-500 font-medium block">Model Architecture</span>
+                                <span className="text-slate-300 font-mono bg-black/20 px-2 py-1 rounded border border-slate-800 block truncate" title={config.model_name}>
+                                    {config.model_name}
+                                </span>
+                            </div>
+                            <div className="space-y-1">
+                                <span className="text-slate-500 font-medium block">Environment</span>
+                                <span className="text-emerald-400 font-mono bg-emerald-950/10 px-2 py-1 rounded border border-emerald-900/30 block truncate">
+                                    {config.environment}
+                                </span>
+                            </div>
+                            <div className="space-y-1">
+                                <span className="text-slate-500 font-medium block">Strategy</span>
+                                <span className="text-violet-400 font-mono bg-violet-950/10 px-2 py-1 rounded border border-violet-900/30 block truncate">
+                                    {config.mode === 'Full AgentEvolver' ? 'Evolution (GA)' : 'PPO/GRPO'}
+                                </span>
+                            </div>
+                            <div className="space-y-1">
+                                <span className="text-slate-500 font-medium block">Learning Rate</span>
+                                <span className="text-slate-300 font-mono bg-black/20 px-2 py-1 rounded border border-slate-800 block">
+                                    {config.learning_rate}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="mt-4 pt-4 border-t border-slate-800/50 flex gap-2">
+                         <button onClick={() => setCurrentView('config')} className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded font-medium transition-colors">
+                            Modify Config
+                         </button>
+                         <button onClick={() => setCurrentView('autotrain')} className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded font-medium transition-colors">
+                            View Pipeline
+                         </button>
+                    </div>
+                 </div>
 
-              <div className="col-span-12">
-                 <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-6">
-                    <h3 className="text-slate-200 font-semibold mb-4">Active Configuration Summary</h3>
-                    <div className="grid grid-cols-4 gap-4 text-sm">
-                        <div className="bg-black/20 p-3 rounded border border-slate-800">
-                            <span className="text-slate-500 block text-xs">Model</span>
-                            <span className="text-slate-200 font-mono truncate">{config.model_name}</span>
+                 {/* System Resources (Mock) */}
+                 <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-5 backdrop-blur-sm">
+                    <h3 className="text-sm font-bold text-slate-200 mb-4 flex items-center gap-2">
+                        <Cpu size={16} className="text-blue-400" />
+                        System Resources
+                    </h3>
+                    <div className="space-y-4">
+                        <div className="space-y-1">
+                            <div className="flex justify-between text-xs">
+                                <span className="text-slate-500">GPU VRAM (A100)</span>
+                                <span className="text-slate-300 font-mono">22.4 / 40 GB</span>
+                            </div>
+                            <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div className="w-[56%] h-full bg-blue-500 rounded-full"></div>
+                            </div>
                         </div>
-                        <div className="bg-black/20 p-3 rounded border border-slate-800">
-                            <span className="text-slate-500 block text-xs">Environment</span>
-                            <span className="text-emerald-400 font-mono truncate">{config.environment}</span>
+                        <div className="space-y-1">
+                            <div className="flex justify-between text-xs">
+                                <span className="text-slate-500">System RAM</span>
+                                <span className="text-slate-300 font-mono">16.2 / 64 GB</span>
+                            </div>
+                            <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div className="w-[25%] h-full bg-violet-500 rounded-full"></div>
+                            </div>
                         </div>
-                        <div className="bg-black/20 p-3 rounded border border-slate-800">
-                            <span className="text-slate-500 block text-xs">Output Dir</span>
-                            <span className="text-slate-200 font-mono truncate" title={config.output_dir}>{config.output_dir}</span>
-                        </div>
-                        <div className="bg-black/20 p-3 rounded border border-slate-800">
-                            <span className="text-slate-500 block text-xs">ReMe Memory</span>
-                            <span className={`font-mono ${config.use_reme ? 'text-blue-400' : 'text-slate-600'}`}>
-                                {config.use_reme ? 'ENABLED' : 'DISABLED'}
-                            </span>
+                        <div className="space-y-1">
+                            <div className="flex justify-between text-xs">
+                                <span className="text-slate-500">Storage (SSD)</span>
+                                <span className="text-slate-300 font-mono">450 / 1024 GB</span>
+                            </div>
+                            <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div className="w-[44%] h-full bg-emerald-500 rounded-full"></div>
+                            </div>
                         </div>
                     </div>
                  </div>
