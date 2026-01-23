@@ -1,7 +1,9 @@
+
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Bot, User, Wrench, PlayCircle, Loader2, Globe, Brain, ChevronDown, ChevronRight, Paperclip, Image as ImageIcon, Sparkles, MonitorPlay, Mic, Video, Volume2, Wand2, MapPin } from 'lucide-react';
 import { ChatMessage, TrainingConfig, AppSettings } from '../types';
 import { gemini } from '../services/geminiService';
+import AgentMRI from '../components/AgentMRI';
 
 interface ChatInterfaceProps {
   config: TrainingConfig;
@@ -38,7 +40,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, liveTranscript]);
+  }, [messages, liveTranscript, isProcessing]);
 
   const handleSend = async () => {
     if (!input.trim() && !attachment) return;
@@ -260,7 +262,10 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
                     </div>
                 </div>
             ))}
-            {isProcessing && <div className="flex justify-center p-4"><Loader2 className="animate-spin text-violet-500" /></div>}
+            
+            {/* AGENT MRI - VISUALIZES THINKING PROCESS */}
+            <AgentMRI active={isProcessing} steps={['Context', 'Search', 'Reasoning', 'Response']} />
+
             <div ref={messagesEndRef} />
         </div>
 

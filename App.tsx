@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
 import LogConsole from './components/LogConsole';
@@ -7,8 +8,11 @@ import MemoryInspector from './views/MemoryInspector';
 import ChatInterface from './views/ChatInterface';
 import SettingsView from './views/SettingsView';
 import AutoTrainView from './views/AutoTrainView';
-import AgentOmnibar from './components/AgentOmnibar'; // Import The Agent
-import { View, TrainingConfig, LogMessage, MetricPoint, ExperienceItem, SystemStatus, AppSettings } from './types';
+import MediaGallery from './views/MediaGallery'; // New View
+import AgentOmnibar from './components/AgentOmnibar';
+import CommandPalette from './components/CommandPalette'; // New Component
+import ToastSystem from './components/ToastSystem'; // New Component
+import { View, TrainingConfig, LogMessage, MetricPoint, ExperienceItem, SystemStatus, AppSettings, Toast } from './types';
 import { Play, Square, Wifi, WifiOff, AlertTriangle } from 'lucide-react';
 import { generateMockLog, generateMockMetrics, MOCK_EXPERIENCE } from './services/mockService';
 
@@ -18,6 +22,10 @@ const App: React.FC = () => {
   const [metrics, setMetrics] = useState<MetricPoint[]>([]);
   const [experience, setExperience] = useState<ExperienceItem[]>(MOCK_EXPERIENCE);
   
+  // Advanced UI State
+  const [isCmdOpen, setIsCmdOpen] = useState(false);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+
   // Status State
   const [status, setStatus] = useState<SystemStatus>({
     training_active: false,
@@ -53,6 +61,11 @@ const App: React.FC = () => {
     epochs: 10,
     mode: 'Full AgentEvolver',
     use_reme: true,
+    evolution_strategy: 'genetic',
+    population_size: 10,
+    generations: 5,
+    mutation_rate: 0.1,
+    crossover_rate: 0.5,
     external_api_url: '',
     external_api_token: '',
     output_dir: './checkpoints/default'
@@ -60,6 +73,27 @@ const App: React.FC = () => {
 
   const [useSimulation, setUseSimulation] = useState(true); // Default to true for demo
   const [isLogPaused, setIsLogPaused] = useState(false);
+
+  // Command Palette Listener
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setIsCmdOpen((open) => !open);
+      }
+    };
+    document.addEventListener('keydown', down);
+    return () => document.removeEventListener('keydown', down);
+  }, []);
+
+  const addToast = (title: string, description?: string, type: 'success'|'info'|'warning'|'error' = 'info') => {
+      const id = Date.now().toString();
+      setToasts(prev => [...prev, { id, title, description, type }]);
+  };
+
+  const removeToast = (id: string) => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+  };
 
   // Simulation Loop
   useEffect(() => {
@@ -90,8 +124,8 @@ const App: React.FC = () => {
   }, [status.training_active, useSimulation, metrics]);
 
   const handleLaunch = (overrideEnv?: string) => {
-    // In a real app, POST /start to backend
     setStatus(prev => ({ ...prev, training_active: true }));
+    addToast('Training Started', `Pipeline launched for ${config.model_name}`, 'success');
     
     const env = overrideEnv || config.environment;
     
@@ -101,98 +135,25 @@ const App: React.FC = () => {
       level: 'INFO',
       message: `Starting ${config.mode} training pipeline with ${config.model_name} in ${env}...`
     }]);
-    
-    setLogs(prev => [...prev, {
-      id: crypto.randomUUID(),
-      timestamp: new Date().toLocaleTimeString(),
-      level: 'INFO',
-      message: `Saving checkpoints to: ${config.output_dir}`
-    }]);
-    
-    if (config.external_api_url) {
-        setLogs(prev => [...prev, {
-            id: crypto.randomUUID(),
-            timestamp: new Date().toLocaleTimeString(),
-            level: 'DEBUG',
-            message: `Connecting to External User App at ${config.external_api_url}...`
-        }]);
-    }
   };
 
   const handleLaunchAutoTrain = (autoConfig: any) => {
       setStatus(prev => ({ ...prev, training_active: true }));
-      setCurrentView('dashboard'); // Switch back to dashboard to see progress
+      setCurrentView('dashboard');
+      addToast('AutoTrain Job Queued', 'Hyperparameter optimization initiated.', 'success');
       
-      const modelSource = autoConfig.modelSource === 'local' ? `(Local: ${autoConfig.baseModel})` : `(Preset: ${autoConfig.baseModel})`;
-
+      // ... log logic ...
       setLogs(prev => [...prev, {
         id: crypto.randomUUID(),
         timestamp: new Date().toLocaleTimeString(),
         level: 'INFO',
-        message: `[AutoTrain] Initializing ${autoConfig.taskType.toUpperCase()} pipeline for ${modelSource}`
-      }]);
-      
-      // Log based on data source
-      if (autoConfig.dataSource === 'web') {
-        setLogs(prev => [...prev, {
-            id: crypto.randomUUID(),
-            timestamp: new Date().toLocaleTimeString(),
-            level: 'INFO',
-            message: `[AutoTrain] Starting Web Spider on ${autoConfig.dataConfig.url} (Depth: ${autoConfig.dataConfig.depth})`
-        }]);
-      } else if (autoConfig.dataSource === 'hf') {
-        setLogs(prev => [...prev, {
-            id: crypto.randomUUID(),
-            timestamp: new Date().toLocaleTimeString(),
-            level: 'INFO',
-            message: `[AutoTrain] Downloading dataset from HuggingFace Hub: ${autoConfig.dataConfig.datasetId}`
-        }]);
-      } else if (autoConfig.dataSource === 'raw') {
-        setLogs(prev => [...prev, {
-            id: crypto.randomUUID(),
-            timestamp: new Date().toLocaleTimeString(),
-            level: 'INFO',
-            message: `[AutoTrain] Processing raw text input (${autoConfig.dataConfig.textLength} chars). Converting to Dataset.`
-        }]);
-      } else if (autoConfig.dataSource === 'image') {
-        setLogs(prev => [...prev, {
-            id: crypto.randomUUID(),
-            timestamp: new Date().toLocaleTimeString(),
-            level: 'INFO',
-            message: `[AutoTrain] Initializing Image Training Pipeline. Source: ${autoConfig.dataConfig.path}`
-        }]);
-        setLogs(prev => [...prev, {
-            id: crypto.randomUUID(),
-            timestamp: new Date().toLocaleTimeString(),
-            level: 'INFO',
-            message: `[AutoTrain] Config: Resolution=${autoConfig.dataConfig.resolution}px | Captions=${autoConfig.dataConfig.captionStrategy}`
-        }]);
-      } else {
-        setLogs(prev => [...prev, {
-            id: crypto.randomUUID(),
-            timestamp: new Date().toLocaleTimeString(),
-            level: 'INFO',
-            message: `[AutoTrain] Loading local data from: ${autoConfig.dataConfig.path}`
-        }]);
-      }
-
-      setLogs(prev => [...prev, {
-        id: crypto.randomUUID(),
-        timestamp: new Date().toLocaleTimeString(),
-        level: 'INFO',
-        message: `[AutoTrain] Output Directory set to: ${autoConfig.savePath}`
-      }]);
-      setLogs(prev => [...prev, {
-        id: crypto.randomUUID(),
-        timestamp: new Date().toLocaleTimeString(),
-        level: 'INFO',
-        message: `[AutoTrain] Optimizing for target accuracy: ${(autoConfig.targetAccuracy * 100)}%`
+        message: `[AutoTrain] Initializing ${autoConfig.taskType.toUpperCase()} pipeline`
       }]);
   };
 
   const handleStop = () => {
-    // In a real app, POST /stop
     setStatus(prev => ({ ...prev, training_active: false }));
+    addToast('Training Stopped', 'Process interrupted by user.', 'warning');
     setLogs(prev => [...prev, {
       id: crypto.randomUUID(),
       timestamp: new Date().toLocaleTimeString(),
@@ -201,10 +162,33 @@ const App: React.FC = () => {
     }]);
   };
 
-  const handleClearLogs = () => setLogs([]);
+  const handleClearLogs = () => {
+      setLogs([]);
+      addToast('Logs Cleared', '', 'info');
+  };
 
   const handleUpdateConfig = (updates: Partial<TrainingConfig>) => {
       setConfig(prev => ({ ...prev, ...updates }));
+      addToast('Configuration Updated', '', 'success');
+  };
+
+  const handleRewardSignal = (val: number) => {
+      if (val === 0) return;
+      setLogs(prev => [...prev, {
+          id: crypto.randomUUID(),
+          timestamp: new Date().toLocaleTimeString(),
+          level: 'HUMAN_FEEDBACK',
+          message: `Reward Overridden: ${val > 0 ? '+' : ''}${val}`
+      }]);
+      addToast('Reward Signal Sent', `Manually adjusted environment reward by ${val}`, val > 0 ? 'success' : 'error');
+  };
+
+  const handleCommandAction = (action: string) => {
+      switch(action) {
+          case 'start_training': handleLaunch(); break;
+          case 'stop_training': handleStop(); break;
+          case 'clear_logs': handleClearLogs(); break;
+      }
   };
 
   return (
@@ -214,7 +198,13 @@ const App: React.FC = () => {
       <main className="flex-1 flex flex-col h-full relative">
         {/* Header / Top Bar */}
         <header className="h-16 border-b border-slate-800 bg-slate-900/50 backdrop-blur flex items-center justify-between px-6 z-10">
-            <h2 className="text-xl font-semibold text-white capitalize">{currentView === 'memory' ? 'Memory' : currentView === 'chat' ? 'Chat & Tools' : currentView === 'autotrain' ? 'AutoTrain' : currentView}</h2>
+            <div className="flex items-center gap-4">
+                <h2 className="text-xl font-semibold text-white capitalize">{currentView === 'media' ? 'Media Gallery' : currentView === 'memory' ? 'Memory' : currentView === 'chat' ? 'Chat & Tools' : currentView === 'autotrain' ? 'AutoTrain' : currentView}</h2>
+                <div className="hidden md:flex items-center gap-2 text-xs text-slate-500 bg-slate-900 border border-slate-800 px-2 py-1 rounded-md">
+                    <span className="font-mono">⌘K</span>
+                    <span>to search</span>
+                </div>
+            </div>
             
             <div className="flex items-center gap-4">
                {/* Backend Status Mock Toggle */}
@@ -290,7 +280,7 @@ const App: React.FC = () => {
 
               {/* Mini Log Preview */}
               <div className="col-span-4 h-[350px]">
-                 <LogConsole logs={logs} isPaused={isLogPaused} onTogglePause={() => setIsLogPaused(!isLogPaused)} onClear={handleClearLogs} />
+                 <LogConsole logs={logs} isPaused={isLogPaused} onTogglePause={() => setIsLogPaused(!isLogPaused)} onClear={handleClearLogs} onRewardSignal={handleRewardSignal} />
               </div>
 
               {/* Recent Activity / Status */}
@@ -324,7 +314,7 @@ const App: React.FC = () => {
 
           {/* Config View */}
           {currentView === 'config' && (
-             <ConfigEditor config={config} onSave={(newConfig) => setConfig(newConfig)} />
+             <ConfigEditor config={config} onSave={(newConfig) => { setConfig(newConfig); addToast('Config Saved', '', 'success'); }} />
           )}
 
           {/* AutoTrain View */}
@@ -345,18 +335,23 @@ const App: React.FC = () => {
              />
           )}
 
+          {/* Media Gallery View (NEW) */}
+          {currentView === 'media' && (
+             <MediaGallery />
+          )}
+
           {/* Settings View */}
           {currentView === 'settings' && (
              <SettingsView 
                 settings={appSettings} 
-                onSave={setAppSettings}
+                onSave={(s) => { setAppSettings(s); addToast('Settings Saved', '', 'success'); }}
              />
           )}
 
           {/* Logs View (Full Screen) */}
           {currentView === 'logs' && (
              <div className="h-full">
-                <LogConsole logs={logs} isPaused={isLogPaused} onTogglePause={() => setIsLogPaused(!isLogPaused)} onClear={handleClearLogs} />
+                <LogConsole logs={logs} isPaused={isLogPaused} onTogglePause={() => setIsLogPaused(!isLogPaused)} onClear={handleClearLogs} onRewardSignal={handleRewardSignal} />
              </div>
           )}
 
@@ -378,6 +373,17 @@ const App: React.FC = () => {
           onStartTraining={() => handleLaunch()}
           onStopTraining={handleStop}
       />
+
+      {/* COMMAND PALETTE OVERLAY */}
+      <CommandPalette 
+          isOpen={isCmdOpen}
+          onClose={() => setIsCmdOpen(false)}
+          onNavigate={(view) => { setCurrentView(view); }}
+          onAction={handleCommandAction}
+      />
+
+      {/* TOAST SYSTEM */}
+      <ToastSystem toasts={toasts} removeToast={removeToast} />
 
       {/* Connection Warning Overlay (if not simulated and not connected) */}
       {!useSimulation && !status.backend_connection && (

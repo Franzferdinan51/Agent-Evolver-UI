@@ -1,5 +1,6 @@
+
 import React from 'react';
-import { LayoutDashboard, FileJson, Terminal, BrainCircuit, Activity, MessageSquareCode, Settings, Wand2 } from 'lucide-react';
+import { LayoutDashboard, FileJson, Terminal, BrainCircuit, Activity, MessageSquareCode, Settings, Wand2, Image } from 'lucide-react';
 import { View } from '../types';
 
 interface SidebarProps {
@@ -13,6 +14,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) => {
     { id: 'autotrain', label: 'AutoTrain', icon: <Wand2 size={20} /> },
     { id: 'config', label: 'Configuration', icon: <FileJson size={20} /> },
     { id: 'chat', label: 'Chat & Tools', icon: <MessageSquareCode size={20} /> },
+    { id: 'media', label: 'Media Gallery', icon: <Image size={20} /> },
     { id: 'logs', label: 'Live Logs', icon: <Terminal size={20} /> },
     { id: 'memory', label: 'Memory (ReMe)', icon: <BrainCircuit size={20} /> },
     { id: 'settings', label: 'Settings', icon: <Settings size={20} /> },
@@ -26,7 +28,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) => {
         </div>
         <div>
           <h1 className="text-lg font-bold text-slate-100 tracking-tight">AgentEvolver</h1>
-          <p className="text-xs text-slate-500 font-mono">v2.3.0-beta</p>
+          <p className="text-xs text-slate-500 font-mono">v2.4.0-pro</p>
         </div>
       </div>
 

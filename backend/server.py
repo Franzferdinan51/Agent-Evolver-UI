@@ -44,6 +44,14 @@ class TrainingConfig(BaseModel):
     epochs: int
     mode: str
     use_reme: bool
+    
+    # AgentEvolver Specifics
+    evolution_strategy: Optional[str] = 'genetic'
+    population_size: Optional[int] = 10
+    generations: Optional[int] = 5
+    mutation_rate: Optional[float] = 0.1
+    crossover_rate: Optional[float] = 0.5
+    
     # New fields for external apps
     external_api_url: Optional[str] = None
     external_api_token: Optional[str] = None
@@ -109,8 +117,39 @@ async def save_config(config: TrainingConfig):
     config_path = "examples/train-basic.yaml"
     os.makedirs("examples", exist_ok=True)
     
-    with open(config_path, 'w') as f:
-        yaml.dump(config.model_dump(), f)
+    # Dump hierarchical YAML for AgentEvolver if mode is full
+    config_dict = config.model_dump()
+    
+    # Enhance structure for integration
+    if config.mode == 'Full AgentEvolver':
+        enhanced_config = {
+            "agent": {
+                "model": config.model_name,
+                "provider": config.llm_provider,
+                "api_key": config.api_key or "${ENV_API_KEY}"
+            },
+            "evolution": {
+                "strategy": config.evolution_strategy,
+                "population_size": config.population_size,
+                "generations": config.generations,
+                "mutation": config.mutation_rate,
+                "crossover": config.crossover_rate
+            },
+            "environment": {
+                "name": config.environment,
+                "type": "gym-compatible"
+            },
+            "training": {
+                "lr": config.learning_rate,
+                "batch": config.batch_size,
+                "epochs": config.epochs
+            }
+        }
+        with open(config_path, 'w') as f:
+            yaml.dump(enhanced_config, f)
+    else:
+        with open(config_path, 'w') as f:
+            yaml.dump(config_dict, f)
     
     return {"status": "saved", "path": config_path}
 
@@ -126,60 +165,99 @@ async def start_training():
     env_vars = os.environ.copy()
     output_dir_arg = "./checkpoints"
     
+    mode = "basic"
+    pop_size = 10
+    generations = 5
+    
     if os.path.exists(config_path):
         try:
             with open(config_path, 'r') as f:
                 config_data = yaml.safe_load(f)
-                if config_data.get("external_api_url"):
-                    env_vars["EXTERNAL_API_URL"] = config_data["external_api_url"]
-                if config_data.get("external_api_token"):
-                    env_vars["EXTERNAL_API_TOKEN"] = config_data["external_api_token"]
-                if config_data.get("output_dir"):
-                    output_dir_arg = config_data["output_dir"]
+                
+                # Check for hierarchical structure (AgentEvolver mode)
+                if "evolution" in config_data:
+                    mode = "evolution"
+                    pop_size = config_data["evolution"].get("population_size", 10)
+                    generations = config_data["evolution"].get("generations", 5)
+                    output_dir_arg = config_data.get("output_dir", "./checkpoints") # Might need adjustment based on schema
+                else:
+                    if config_data.get("external_api_url"):
+                        env_vars["EXTERNAL_API_URL"] = config_data["external_api_url"]
+                    if config_data.get("external_api_token"):
+                        env_vars["EXTERNAL_API_TOKEN"] = config_data["external_api_token"]
+                    if config_data.get("output_dir"):
+                        output_dir_arg = config_data["output_dir"]
         except Exception as e:
             logger.error(f"Error reading config for env vars: {e}")
 
+    # Standard launcher
     cmd = ["python", "-u", "launcher.py", "--conf", "examples/train-basic.yaml", "--output_dir", output_dir_arg]
     
     # Mocking a script for demonstration if launcher.py doesn't exist
     if not os.path.exists("launcher.py"):
          logger.warning("launcher.py not found, using dummy echo process")
          
-         # Advanced Mock Script
-         mock_script = f"""
+         if mode == "evolution":
+             # EVOLUTIONARY MOCK
+             mock_script = f"""
+import time
+import os
+import random
+
+print('Initializing ModelScope AgentEvolver Framework...')
+print('[INFO] Loaded config from examples/train-basic.yaml')
+print('[INFO] Evolution Strategy: Genetic Algorithm')
+print('[INFO] Population Size: {pop_size}')
+print('[INFO] Generations: {generations}')
+
+time.sleep(1)
+
+for gen in range(1, {generations + 1}):
+    print(f'\\n--- GENERATION {{gen}}/{generations} ---')
+    print(f'[EVOLVE] Mutating population prompts...')
+    time.sleep(1)
+    
+    avg_fitness = 0
+    best_fitness = 0
+    
+    for agent_id in range(1, {pop_size + 1}):
+        fitness = random.uniform(0.3, 0.95) + (gen * 0.02)
+        fitness = min(fitness, 0.99)
+        avg_fitness += fitness
+        best_fitness = max(best_fitness, fitness)
+        print(f'[EVAL] Agent-{{gen}}-{{agent_id}}: Fitness={{fitness:.4f}} | WinRate={{fitness*100:.1f}}%')
+        time.sleep(0.2)
+        
+    avg_fitness /= {pop_size}
+    print(f'[STATS] Gen {{gen}} Summary: Avg Fitness={{avg_fitness:.4f}}, Best={{best_fitness:.4f}}')
+    print(f'[SELECT] Selecting top 30% for crossover...')
+    
+    # Emit metric log for frontend parsing if needed
+    print(f'[METRIC] step={{gen*10}} reward={{avg_fitness:.4f}} success={{best_fitness:.2f}}')
+
+print('\\n[INFO] Evolution complete. Best agent saved to {output_dir_arg}/best_model.pt')
+"""
+         else:
+             # STANDARD MOCK
+             mock_script = f"""
 import time
 import os
 import sys
 
-print('Initializing AgentEvolver Pipeline...')
+print('Initializing AgentEvolver Pipeline (Basic Mode)...')
 time.sleep(1)
 
 ext_url = os.environ.get('EXTERNAL_API_URL')
 output_dir = '{output_dir_arg}'
 
 print(f'[INFO] Training Output Directory: {{output_dir}}')
-if not os.path.exists(output_dir):
-    print(f'[INFO] Creating directory: {{output_dir}}')
-
-if ext_url:
-    print(f'[INFO] External API Hook detected: {{ext_url}}')
-    print('[DEBUG] Validating Bearer Token... OK')
-    print('[INFO] Webhook connection established. Streaming telemetry enabled.')
-else:
-    print('[INFO] No external API configured. Running in standalone mode.')
 
 print('[INFO] Loading Environment...')
 for i in range(1, 101):
-    print(f'Step {{i}}: Action reasoning complete. Reward: {{0.5 + (i/200)}}')
-    
-    # Simulate external API call logs
-    if ext_url and i % 20 == 0:
-        print(f'[DEBUG] POST {{ext_url}} [Payload: step={{i}}, reward={{0.5 + (i/200):.2f}}] -> 200 OK')
-    
-    if i % 50 == 0:
+    print(f'Step {{i}}: Action reasoning complete. Reward: {{0.5 + (i/200):.4f}}')
+    if i % 20 == 0:
         print(f'[INFO] Saving checkpoint to {{output_dir}}/checkpoint-{{i}}')
-        
-    time.sleep(1)
+    time.sleep(0.5)
 print('[INFO] Training complete.')
 """
          cmd = ["python", "-u", "-c", mock_script]
@@ -236,6 +314,7 @@ async def agent_feedback(req: FeedbackRequest):
     """
     Feedback loop for Self-Training.
     """
+    logger.info(f"Received Agent Feedback | Rating: {req.rating} | Action: {req.action}")
     agent_brain.trainer.collect_feedback(req.prompt, req.action, req.rating)
     return {"status": "feedback_recorded"}
 

@@ -7,11 +7,11 @@ interface MemoryInspectorProps {
   items: ExperienceItem[];
 }
 
-// Tooltip Helper
+// Tooltip Helper - Updated to use named groups to avoid parent interference
 const Tooltip: React.FC<{ text: string }> = ({ text }) => (
-  <div className="group relative inline-block ml-1">
-    <Info size={12} className="text-slate-500 hover:text-violet-400 cursor-help" />
-    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden group-hover:block w-48 bg-slate-800 border border-slate-700 text-slate-200 text-[10px] p-2 rounded shadow-xl z-50 pointer-events-none backdrop-blur-md">
+  <div className="group/tooltip relative inline-block ml-1 align-middle">
+    <Info size={12} className="text-slate-500 hover:text-violet-400 cursor-help transition-colors" />
+    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden group-hover/tooltip:block w-56 bg-slate-800 border border-slate-700 text-slate-200 text-[10px] p-2.5 rounded-lg shadow-xl z-50 pointer-events-none backdrop-blur-md leading-relaxed text-center">
       {text}
       <div className="absolute left-1/2 -translate-x-1/2 top-full w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[6px] border-t-slate-700"></div>
     </div>
@@ -66,7 +66,10 @@ const MemoryInspector: React.FC<MemoryInspectorProps> = ({ items }) => {
                  <Database size={24} />
              </div>
              <div>
-                 <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Total Trajectories</p>
+                 <p className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center">
+                    Total Trajectories
+                    <Tooltip text="The total number of episode traces stored in the episodic memory buffer." />
+                 </p>
                  <p className="text-2xl font-mono text-white">{stats.total}</p>
              </div>
         </div>
@@ -78,7 +81,7 @@ const MemoryInspector: React.FC<MemoryInspectorProps> = ({ items }) => {
              <div>
                  <p className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center gap-1">
                     Success Rate
-                    <Tooltip text="Percentage of episodes where the agent achieved the goal state." />
+                    <Tooltip text="The ratio of successfully completed tasks to total attempts. Higher reliability indicates better policy convergence." />
                  </p>
                  <p className="text-2xl font-mono text-white">{stats.rate.toFixed(1)}%</p>
              </div>
@@ -91,7 +94,7 @@ const MemoryInspector: React.FC<MemoryInspectorProps> = ({ items }) => {
              <div>
                  <p className="text-slate-500 text-xs font-bold uppercase tracking-wider flex items-center gap-1">
                      Avg Reward
-                     <Tooltip text="Mean reinforcement learning reward across all stored episodes." />
+                     <Tooltip text="The mean Reinforcement Learning (RL) reward signal received per episode (scale 0.0 - 1.0). " />
                  </p>
                  <p className="text-2xl font-mono text-white">{stats.avgReward.toFixed(2)}</p>
              </div>
@@ -163,8 +166,9 @@ const MemoryInspector: React.FC<MemoryInspectorProps> = ({ items }) => {
                                         <Clock size={10} /> {item.timestamp}
                                     </span>
                                     {item.reward !== undefined && (
-                                        <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded ${item.reward > 0 ? 'text-emerald-400 bg-emerald-900/10' : 'text-red-400 bg-red-900/10'}`}>
+                                        <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded flex items-center ${item.reward > 0 ? 'text-emerald-400 bg-emerald-900/10' : 'text-red-400 bg-red-900/10'}`}>
                                             R: {item.reward}
+                                            <Tooltip text="The precise reward score (0-1) assigned by the environment for this episode." />
                                         </span>
                                     )}
                                 </div>
@@ -185,7 +189,7 @@ const MemoryInspector: React.FC<MemoryInspectorProps> = ({ items }) => {
                     <div className="mb-4">
                         <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block flex items-center gap-2">
                              Trajectory Chain
-                             <Tooltip text="The sequential actions taken by the agent to attempt the task." />
+                             <Tooltip text="The sequence of actions (chain-of-thought) executed by the agent to attempt the task." />
                         </span>
                         <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
                             {item.trajectory.split('->').map((step, idx, arr) => (
@@ -208,7 +212,7 @@ const MemoryInspector: React.FC<MemoryInspectorProps> = ({ items }) => {
                              <span className="text-violet-400 text-xs font-bold uppercase tracking-wider block mb-1 flex items-center gap-2">
                                 <Sparkles size={12} /> 
                                 Reflection (Learned Policy)
-                                <Tooltip text="The semantic lesson extracted from this episode. The agent uses this to modify its behavior in future similar tasks." />
+                                <Tooltip text="The self-critique or lesson extracted from this episode. This text is injected into the context window for future tasks to improve performance." />
                              </span>
                              <p className="text-sm text-slate-200 italic leading-relaxed">"{item.reflection}"</p>
                          </div>

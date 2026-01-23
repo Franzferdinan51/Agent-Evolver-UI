@@ -12,6 +12,15 @@ export interface TrainingConfig {
   epochs: number;
   mode: 'Basic GRPO' | 'Full AgentEvolver';
   use_reme: boolean;
+  
+  // --- AgentEvolver Specifics ---
+  evolution_strategy?: 'genetic' | 'evolutionary_strategy' | 'random_search';
+  population_size?: number;
+  generations?: number;
+  mutation_rate?: number;
+  crossover_rate?: number;
+  fitness_metric?: 'success_rate' | 'reward' | 'efficiency';
+
   // External App Connections
   external_api_url?: string;
   external_api_token?: string;
@@ -72,7 +81,7 @@ export interface MetricPoint {
 export interface LogMessage {
   id: string;
   timestamp: string;
-  level: 'INFO' | 'WARNING' | 'ERROR' | 'DEBUG';
+  level: 'INFO' | 'WARNING' | 'ERROR' | 'DEBUG' | 'HUMAN_FEEDBACK';
   message: string;
 }
 
@@ -110,7 +119,7 @@ export interface SystemStatus {
   backend_connection: boolean;
 }
 
-export type View = 'dashboard' | 'config' | 'autotrain' | 'logs' | 'memory' | 'chat' | 'settings';
+export type View = 'dashboard' | 'config' | 'autotrain' | 'logs' | 'memory' | 'chat' | 'settings' | 'media';
 
 // --- AGENT ARCHITECT TYPES ---
 
@@ -140,4 +149,26 @@ export interface ContextSnapshot {
   activeConfig: Partial<TrainingConfig>;
   lastLog?: string;
   systemStatus: SystemStatus;
+}
+
+// --- NEW TYPES FOR FEATURES ---
+
+export interface MediaItem {
+  id: string;
+  type: 'image' | 'video';
+  url: string;
+  prompt: string;
+  timestamp: string;
+  model: string;
+  metadata?: {
+    resolution?: string;
+    aspectRatio?: string;
+  };
+}
+
+export interface Toast {
+  id: string;
+  title: string;
+  description?: string;
+  type: 'success' | 'error' | 'info' | 'warning';
 }

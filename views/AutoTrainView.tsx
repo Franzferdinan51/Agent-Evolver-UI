@@ -1,5 +1,6 @@
+
 import React, { useState } from 'react';
-import { Wand2, Database, Target, UploadCloud, Play, Settings2, FolderOpen, Globe, FileText, Link, Library, FileCode2, Image as ImageIcon, Server, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Wand2, Database, Target, UploadCloud, Play, Settings2, FolderOpen, Globe, FileText, Link, Library, FileCode2, Image as ImageIcon, Server, RefreshCw, CheckCircle2, AlertTriangle, Dna } from 'lucide-react';
 import { AppSettings } from '../types';
 
 interface AutoTrainViewProps {
@@ -120,7 +121,7 @@ const AutoTrainView: React.FC<AutoTrainViewProps> = ({ onLaunchAutoTrain, appSet
                     Define Task
                  </h3>
                  
-                 <div className="grid grid-cols-2 gap-4">
+                 <div className="grid grid-cols-3 gap-4">
                     <button 
                         onClick={() => setTaskType('sft')}
                         className={`p-4 rounded-xl border text-left transition-all ${
@@ -142,6 +143,20 @@ const AutoTrainView: React.FC<AutoTrainViewProps> = ({ onLaunchAutoTrain, appSet
                     >
                         <div className="font-semibold text-slate-200 mb-1">DPO / ORPO</div>
                         <div className="text-xs text-slate-400">Preference alignment and RLHF.</div>
+                    </button>
+                    <button 
+                        onClick={() => setTaskType('evolution')}
+                        className={`p-4 rounded-xl border text-left transition-all relative overflow-hidden ${
+                            taskType === 'evolution' 
+                            ? 'bg-emerald-600/20 border-emerald-500 ring-1 ring-emerald-500' 
+                            : 'bg-slate-950 border-slate-800 hover:border-slate-600'
+                        }`}
+                    >
+                        <div className="font-semibold text-slate-200 mb-1 flex items-center gap-1">
+                            Agent Evolution
+                            <Dna size={14} className="text-emerald-400" />
+                        </div>
+                        <div className="text-xs text-slate-400">Genetic prompt optimization & weight evolution.</div>
                     </button>
                  </div>
             </div>

@@ -1,6 +1,7 @@
+
 import React, { useState } from 'react';
 import { TrainingConfig } from '../types';
-import { Save, RefreshCw, Info, Leaf, TrendingUp, ShieldCheck, Zap, Gamepad2, Ghost, Network, FolderOpen } from 'lucide-react';
+import { Save, RefreshCw, Info, Leaf, TrendingUp, ShieldCheck, Zap, Gamepad2, Ghost, Network, FolderOpen, Dna, GitBranch, Gauge } from 'lucide-react';
 
 interface ConfigEditorProps {
   config: TrainingConfig;
@@ -31,6 +32,9 @@ const PRESETS: Record<string, Partial<TrainingConfig>> = {
     learning_rate: 0.0001,
     batch_size: 32,
     mode: 'Full AgentEvolver',
+    evolution_strategy: 'genetic',
+    population_size: 10,
+    generations: 5,
     output_dir: './checkpoints/default'
   },
   'cannabis': {
@@ -305,6 +309,76 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config: initialConfig, onSa
 
           {/* Hyperparameters & Connectivity */}
           <div className="space-y-6">
+              
+              {/* AgentEvolver Specific Evolutionary Params */}
+              {config.mode === 'Full AgentEvolver' && (
+                  <div className="bg-violet-900/10 border border-violet-500/30 p-4 rounded-xl space-y-4 animate-in fade-in slide-in-from-right-4">
+                      <h4 className="text-sm font-bold text-violet-400 uppercase tracking-wider flex items-center gap-2">
+                          <Dna size={16} /> Evolutionary Hyperparameters
+                      </h4>
+                      
+                      <div className="space-y-1">
+                          <LabelWithTooltip 
+                            label="Evolution Strategy" 
+                            tooltip="The method used to evolve agent prompts and weights. Genetic algorithms use mutation/crossover. Random search is a baseline." 
+                          />
+                          <select 
+                              value={config.evolution_strategy || 'genetic'}
+                              onChange={(e) => handleChange('evolution_strategy', e.target.value)}
+                              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 outline-none"
+                          >
+                              <option value="genetic">Genetic Algorithm (GA)</option>
+                              <option value="evolutionary_strategy">Evolutionary Strategy (ES)</option>
+                              <option value="random_search">Random Search</option>
+                          </select>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-1">
+                              <LabelWithTooltip label="Population Size" tooltip="Number of agent variants per generation." icon={<Zap size={12} className="text-yellow-500"/>} />
+                              <input 
+                                  type="number" 
+                                  value={config.population_size || 10}
+                                  onChange={(e) => handleChange('population_size', parseInt(e.target.value))}
+                                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 text-sm outline-none"
+                              />
+                          </div>
+                          <div className="space-y-1">
+                              <LabelWithTooltip label="Generations" tooltip="Total evolutionary cycles." icon={<GitBranch size={12} className="text-emerald-500"/>} />
+                              <input 
+                                  type="number" 
+                                  value={config.generations || 5}
+                                  onChange={(e) => handleChange('generations', parseInt(e.target.value))}
+                                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 text-sm outline-none"
+                              />
+                          </div>
+                      </div>
+
+                       <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-1">
+                              <LabelWithTooltip label="Mutation Rate" tooltip="Probability of prompt mutation." icon={<Dna size={12} className="text-red-500"/>} />
+                              <input 
+                                  type="number" 
+                                  step="0.01"
+                                  value={config.mutation_rate || 0.1}
+                                  onChange={(e) => handleChange('mutation_rate', parseFloat(e.target.value))}
+                                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 text-sm outline-none"
+                              />
+                          </div>
+                          <div className="space-y-1">
+                              <LabelWithTooltip label="Crossover Rate" tooltip="Probability of combining traits." icon={<Network size={12} className="text-blue-500"/>} />
+                              <input 
+                                  type="number" 
+                                  step="0.01"
+                                  value={config.crossover_rate || 0.5}
+                                  onChange={(e) => handleChange('crossover_rate', parseFloat(e.target.value))}
+                                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 text-sm outline-none"
+                              />
+                          </div>
+                      </div>
+                  </div>
+              )}
+
               <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-4 border-b border-slate-800 pb-2">Params & Connections</h3>
               
               <div className="space-y-1">

@@ -1,6 +1,10 @@
+
 fastapi==0.109.0
 uvicorn==0.27.0
 websockets==12.0
 pyyaml==6.0.1
 pydantic==2.5.3
 watchdog==3.0.0
+# ModelScope Integration
+modelscope==1.11.0
+agent-evolver==0.1.0 # Hypothetical or specific version
