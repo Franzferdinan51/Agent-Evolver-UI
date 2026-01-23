@@ -9,7 +9,7 @@
 ![Python](https://img.shields.io/badge/python-3.9+-yellow.svg)
 ![Docker](https://img.shields.io/badge/docker-ready-blue)
 
-**AgentEvolver Dashboard** is a cutting-edge, mission-control interface designed to bridge the gap between complex evolutionary training frameworks (like **ModelScope AgentEvolver**) and human operators. It provides a unified, real-time environment for configuring, training, monitoring, and interacting with evolving large language model (LLM) agents.
+**AgentEvolver Dashboard** is a cutting-edge, mission-control interface designed to bridge the gap between complex evolutionary training frameworks (specifically **ModelScope AgentEvolver**) and human operators. It provides a unified, real-time environment for configuring, training, monitoring, and interacting with evolving large language model (LLM) agents.
 
 It transforms static training scripts into a **Two-Way API Gateway**, allowing external applications (Games, Trading Bots, Simulations) to push telemetry and receive evolved agent policies dynamically.
 
@@ -57,6 +57,7 @@ The system follows a modern decoupled architecture:
 ### Backend (Server)
 - **Runtime:** Python FastAPI (Async/Await).
 - **Database:** SQLite (Embedded via `sqlite3`).
+- **Core Library Bridge:** A custom **Shim Layer** (`agent_evolver_shim.py`) acts as the interface between the dashboard and the installed `modelscope/AgentEvolver` library. It handles configuration translation, execution monitoring, and automatic fallback to simulation if the library is missing.
 - **Services:**
     - `EvolutionService`: Manages subprocesses for the heavy ML training loops.
     - `GeminiService`: Handles all Google AI interactions (Thinking, Live, Veo).
@@ -68,16 +69,22 @@ The system follows a modern decoupled architecture:
 
 ### Prerequisites
 - **Python 3.9+** (if running manually)
+- **Git** (Required to fetch the AgentEvolver library).
 - **Google Cloud API Key** (Required for Chat, Media, and Live features).
 - **Docker** (Optional, for containerized run).
 
 ### ⚡ Quick Start (Windows)
-We provide a unified launcher script for Windows users that handles virtual environment creation, dependency installation, and server startup automatically.
+We provide a unified launcher script for Windows users that handles the entire setup lifecycle.
 
-1.  **Clone the repo.**
+1.  **Clone the repo** (ensure Git is in your PATH).
 2.  Double-click `start.bat`.
-3.  Follow the prompt to enter your Google Cloud API Key (optional but recommended).
-4.  The server will start, and the dashboard will open at `http://localhost:8000`.
+3.  **What happens next:**
+    *   Creates a local Python virtual environment (`.venv`).
+    *   Installs dashboard dependencies (`FastAPI`, `Uvicorn`, etc.).
+    *   **Automatically pulls and installs** the [ModelScope AgentEvolver](https://github.com/modelscope/AgentEvolver) core library from GitHub.
+    *   Launches the server at `http://localhost:8000`.
+
+*Note: If the installer cannot access GitHub or the library installation fails, the dashboard will launch in **Simulation Mode**, using a mock training loop for demonstration purposes.*
 
 ### 🐳 Option A: Docker (Cross-Platform)
 
@@ -102,7 +109,12 @@ Run the entire stack (Frontend + Backend + DB) with a single command.
     cd backend
     python3 -m venv .venv
     source .venv/bin/activate
+    
+    # Install Dashboard Dependencies
     pip install -r requirements.txt
+    
+    # Install ModelScope AgentEvolver Core
+    pip install "git+https://github.com/modelscope/AgentEvolver.git"
     
     # Run server (Auto-reloads on change)
     uvicorn server:app --reload --host 0.0.0.0 --port 8000

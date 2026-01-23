@@ -1,3 +1,4 @@
+
 @echo off
 setlocal EnableDelayedExpansion
 
@@ -62,9 +63,7 @@ echo.
 
 :: --- 4. Install Dependencies ---
 if exist "%REQUIREMENTS_FILE%" (
-    echo [SETUP] Checking and installing dependencies...
-    echo         Reading from %REQUIREMENTS_FILE%
-    echo.
+    echo [SETUP] Checking and installing basic dependencies...
     pip install -r "%REQUIREMENTS_FILE%"
     if !errorlevel! neq 0 (
         color 0C
@@ -73,15 +72,26 @@ if exist "%REQUIREMENTS_FILE%" (
         pause
         exit /b 1
     )
-    echo.
-    echo [OK] Dependencies installed successfully.
-) else (
+    echo [OK] Basic dependencies installed.
+)
+
+:: --- 5. Install AgentEvolver Core (ModelScope) ---
+echo.
+echo [SETUP] Checking/Installing ModelScope AgentEvolver from GitHub...
+echo         Repo: https://github.com/modelscope/AgentEvolver
+pip install "git+https://github.com/modelscope/AgentEvolver.git"
+if !errorlevel! neq 0 (
     color 0E
-    echo [WARNING] requirements.txt not found at %REQUIREMENTS_FILE%. Skipping pip install.
+    echo [WARNING] Failed to install AgentEvolver from GitHub. 
+    echo           Please ensure Git is installed and added to PATH.
+    echo           The dashboard will run in SIMULATION MODE until this is resolved.
+    echo.
+) else (
+    echo [OK] AgentEvolver Core installed successfully.
 )
 echo.
 
-:: --- 5. API Key Check (Optional) ---
+:: --- 6. API Key Check (Optional) ---
 if "%API_KEY%"=="" (
     echo [INFO] API_KEY environment variable is not set.
     echo        Google Gemini features (Chat, Media, Live) require an API Key.
@@ -96,7 +106,7 @@ if "%API_KEY%"=="" (
 )
 echo.
 
-:: --- 6. Start Server ---
+:: --- 7. Start Server ---
 echo ===============================================================================
 echo [START] Starting AgentEvolver Backend Server...
 echo [INFO]  Host: %HOST%
@@ -106,11 +116,10 @@ echo [INFO]  Press Ctrl+C to stop the server.
 echo ===============================================================================
 echo.
 
-:: We change directory to backend to ensure imports within server.py (like 'import database') work correctly relative to the script
+:: Change to backend directory
 cd %BACKEND_DIR%
 
 :: Run Uvicorn
-:: --reload enables auto-restart on code changes
 python -m uvicorn server:app --reload --host %HOST% --port %PORT%
 
 if %errorlevel% neq 0 (
@@ -121,5 +130,4 @@ if %errorlevel% neq 0 (
     pause
 )
 
-:: Deactivate on exit
 call deactivate
