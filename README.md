@@ -1,123 +1,186 @@
 
 # 🧬 AgentEvolver Dashboard
 
-**Next-Generation MLOps & Observability for Autonomous AI Agents.**
+**The Ultimate MLOps & Observability Platform for Autonomous AI Agents.**
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg) ![Status](https://img.shields.io/badge/status-active-success.svg) ![Tech](https://img.shields.io/badge/tech-React%20%7C%20FastAPI%20%7C%20Gemini-violet)
+![License](https://img.shields.io/badge/license-MIT-blue.svg) 
+![Status](https://img.shields.io/badge/status-active-success.svg) 
+![Tech](https://img.shields.io/badge/stack-React_19_|_FastAPI_|_Gemini-violet)
+![Python](https://img.shields.io/badge/python-3.9+-yellow.svg)
+![Docker](https://img.shields.io/badge/docker-ready-blue)
 
-AgentEvolver Dashboard is a modern, high-performance interface designed to bridge the gap between complex evolutionary training frameworks (like **ModelScope AgentEvolver**) and human operators. It provides a unified control center for configuring, training, monitoring, and interacting with evolving large language model (LLM) agents.
+**AgentEvolver Dashboard** is a cutting-edge, mission-control interface designed to bridge the gap between complex evolutionary training frameworks (like **ModelScope AgentEvolver**) and human operators. It provides a unified, real-time environment for configuring, training, monitoring, and interacting with evolving large language model (LLM) agents.
+
+It transforms static training scripts into a **Two-Way API Gateway**, allowing external applications (Games, Trading Bots, Simulations) to push telemetry and receive evolved agent policies dynamically.
 
 ---
 
 ## ✨ Key Features
 
-### 🧠 Advanced Agent Training
-- **Evolutionary Strategies:** Native support for configuring Genetic Algorithms (GA) and Evolutionary Strategies (ES).
-- **AutoTrain Pipeline:** A wizard-style interface to set up Supervised Fine-Tuning (SFT), DPO, or Evolution tasks.
-- **Real-time Metrics:** Monitor Reward, Success Rate, and Loss curves with live updates via WebSockets.
-- **Enhanced Status Monitoring:** New visual indicators for system health, backend connection status, and training progress bars.
+### 🧠 Advanced Agent Training & Evolution
+- **Genetic Algorithms (GA):** Native support for configuring population size, mutation rates, and crossover strategies to evolve agent prompts and weights.
+- **AutoTrain Pipeline:** A wizard-style interface to set up Supervised Fine-Tuning (SFT), DPO (Direct Preference Optimization), or full Evolutionary tasks without writing code.
+- **Real-time Telemetry:** Monitor Reward curves, Success Rates, and Loss metrics with millisecond-latency via WebSockets.
+- **Visual Memory Inspector:** Debug agent trajectories step-by-step, visualizing the chain of thought, tool usage, and environmental feedback.
 
 ### 💎 Gemini & Multimodal Integration
-- **Deep Reasoning:** Visualize the agent's "thought process" using the **Agent MRI** component (powered by Gemini 3 Thinking Mode).
-- **Generative Media:** Create and manage assets using **Veo** (Video) and **Imagen/Gemini** (Image).
-- **Live Voice Interaction:** Real-time, low-latency voice conversation with agents using the Gemini Live API.
+- **Deep Reasoning MRI:** Visualize the agent's hidden "thought process" using the **Agent MRI** component (powered by Gemini 3 Thinking Mode).
+- **Generative Media Studio:** Create and manage assets using **Veo** (Video Generation) and **Imagen 3** (High-Fidelity Image Generation) directly from the chat.
+- **Gemini Live API:** Engage in real-time, low-latency voice conversations with your agents for natural language debugging and alignment.
 
-### 🕹️ "God Mode" & UX
-- **Agent Omnibar:** A natural language command interface that controls the dashboard itself. Now features organized configuration groups ("Core Intelligence", "Operational Parameters") with detailed tooltips.
-- **Matrix Console:** A cyberpunk-styled log viewer with "Zen Mode" and a real-time Human Feedback slider.
+### 🔌 External Integration Gateway (New)
+- **Ingress API:** Push metrics, logs, and rewards from external applications (e.g., Unity, Unreal Engine, Custom Python Scripts) directly to the dashboard visualization.
+- **Egress Webhooks:** Configure webhooks to notify your external infrastructure when training starts, epochs complete, or new checkpoints are saved.
+- **Secure Auth:** Manage Service Keys and Webhook Secrets via the Settings UI.
 
-### 💾 Persistence & Docker
-- **SQLite Integration:** All configurations and agent memories are now persisted in a local SQLite database (`agent_evolver.db`).
+### 🕹️ "God Mode" & Omnibar
+- **Natural Language Control:** Use the Agent Omnibar to control the dashboard itself. Command it: *"Update learning rate to 0.005, switch to the CyberSec environment, and start training."*
+- **Matrix Console:** A cyberpunk-styled log viewer with "Zen Mode" and a real-time Human Feedback slider for RLHF signal injection.
+
+### 💾 Persistence & Infrastructure
+- **SQLite Core:** All configurations, chat history, and agent memories are persisted in a local `agent_evolver.db`.
 - **Containerized Deployment:** Fully dockerized for easy deployment.
+- **Windows Bundle:** Includes a `start.bat` for instant setup on Windows machines.
 
 ---
 
 ## 🛠️ Technical Architecture
 
-### Frontend
-- **Framework:** React 19 (via ES Modules).
-- **State:** Hybrid State (Local + Backend Synced).
+The system follows a modern decoupled architecture:
 
-### Backend
-- **Server:** Python FastAPI (Async).
-- **Database:** SQLite (Embedded).
-- **Integration:** Wraps `modelscope` and `agent-evolver` python libraries.
+### Frontend (Client)
+- **Framework:** React 19 (via ES Modules/ESM.sh - No Build Step Required).
+- **UI Library:** TailwindCSS for styling, Lucide React for iconography.
+- **Visualization:** Recharts for real-time training curves.
+- **State Management:** Local React State + WebSocket Hydration.
+
+### Backend (Server)
+- **Runtime:** Python FastAPI (Async/Await).
+- **Database:** SQLite (Embedded via `sqlite3`).
+- **Services:**
+    - `EvolutionService`: Manages subprocesses for the heavy ML training loops.
+    - `GeminiService`: Handles all Google AI interactions (Thinking, Live, Veo).
+    - `WebhookService`: Asynchronous event dispatcher for external integrations.
 
 ---
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- **Python 3.9+** or **Docker**
+- **Python 3.9+** (if running manually)
 - **Google Cloud API Key** (Required for Chat, Media, and Live features).
+- **Docker** (Optional, for containerized run).
 
 ### ⚡ Quick Start (Windows)
 We provide a unified launcher script for Windows users that handles virtual environment creation, dependency installation, and server startup automatically.
 
-1. Double-click `start.bat`.
-2. Follow the prompt to enter your Google Cloud API Key (optional but recommended).
-3. The server will start, and the dashboard will be accessible at `http://localhost:8000`.
+1.  **Clone the repo.**
+2.  Double-click `start.bat`.
+3.  Follow the prompt to enter your Google Cloud API Key (optional but recommended).
+4.  The server will start, and the dashboard will open at `http://localhost:8000`.
 
 ### 🐳 Option A: Docker (Cross-Platform)
 
 Run the entire stack (Frontend + Backend + DB) with a single command.
 
-1. Create a `.env` file (optional) or export your key:
-   ```bash
-   export API_KEY="your_google_api_key"
-   ```
+1.  Create a `.env` file (optional) or export your key:
+    ```bash
+    export API_KEY="your_google_api_key"
+    ```
 
-2. Build and Run:
-   ```bash
-   docker-compose up --build
-   ```
+2.  Build and Run:
+    ```bash
+    docker-compose up --build
+    ```
 
-3. Access the dashboard at `http://localhost:8000`.
+3.  Access the dashboard at `http://localhost:8000`.
 
 ### 🛠️ Option B: Manual Setup (Linux/Mac)
 
-1. **Backend Setup**
-   ```bash
-   cd backend
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   uvicorn server:app --reload --host 0.0.0.0 --port 8000
-   ```
+1.  **Backend Setup**
+    ```bash
+    cd backend
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements.txt
+    
+    # Run server (Auto-reloads on change)
+    uvicorn server:app --reload --host 0.0.0.0 --port 8000
+    ```
 
-2. **Frontend Setup**
-   Since the backend is configured to serve static files from the root:
-   *   Simply navigate to `http://localhost:8000` to see the app.
-   *   Alternatively, you can serve the frontend separately using `npx serve .` (defaults to port 3000).
+2.  **Frontend Setup**
+    Since the backend is configured to serve static files from the root, simply navigate to `http://localhost:8000`.
 
 ---
 
-## 📖 Usage Guide
+## 🔌 Integration Guide
 
-### Configuring an Experiment
-1. Navigate to **Configuration**.
-2. Select a preset (e.g., "AgriTech").
-3. Click **Save Changes**. This persists the config to the SQLite database.
+AgentEvolver Dashboard isn't just a viewer; it's a hub. Connect your external apps using the Integration API.
 
-### Human-in-the-Loop Training
-1. Go to the **Live Logs** or **Dashboard** view.
-2. While training is running, use the **Human Reward Slider**.
-3. Feedback is stored in the database for RLHF fine-tuning.
+### 1. Enable Integration
+Go to **Settings > Developer API & Integration**.
+- Note your **Service API Key** (e.g., `8f3...`).
+- Set your **Webhook URL** if you want callbacks.
 
-### Agent Interactions
-1. Open the **Chat & Tools** view or click the **Omnibar** (Processor Icon).
-2. Use natural language to command the dashboard (e.g., *"Set learning rate to 0.005 and start training"*).
-3. The Agent Brain (powered by Gemini/OpenAI/Local) will execute dashboard actions on your behalf.
+### 2. Push Telemetry (Ingress)
+Send metrics from your custom environment (e.g., a Python trading bot):
+
+```bash
+curl -X POST http://localhost:8000/api/integration/telemetry \
+  -H "Content-Type: application/json" \
+  -H "X-Service-Key: YOUR_SERVICE_KEY" \
+  -d '{
+    "step": 150,
+    "reward": 0.85,
+    "metrics": { "success_rate": 0.4, "loss": 0.12 },
+    "log_message": "Agent successfully executed trade #42"
+  }'
+```
+
+### 3. Receive Events (Egress)
+If you configured a Webhook URL, your server will receive POST requests:
+
+```json
+{
+  "event": "TRAINING_COMPLETE",
+  "timestamp": "2023-10-27T10:00:00",
+  "data": {
+    "status": "success",
+    "timestamp": "..."
+  }
+}
+```
+
+---
+
+## 📖 Usage Scenarios
+
+### Scenario A: Evolving a Game Agent
+1.  Select **Configuration** -> **Retro Gaming (PyBoy)** -> **Pokemon Red**.
+2.  Set **Evolution Strategy** to "Genetic Algorithm".
+3.  Start Training.
+4.  Watch the **Memory Inspector** to see how the agent learns to navigate the map.
+5.  Use the **Human Feedback** slider in the Log Console to manually penalize "stuck" behavior.
+
+### Scenario B: Optimizing a RAG Pipeline
+1.  Select **Task Type** -> **AppWorld** (or Custom).
+2.  Configure the **Gemini 3 Pro** model for the agent brain.
+3.  Turn on **Thinking Mode** in the Chat Interface.
+4.  Ask complex queries and observe the **Agent MRI** to see the retrieval steps.
+5.  Save successful trajectories to the database for future fine-tuning.
 
 ---
 
 ## 🤝 Contributing
 
+We welcome contributions! Please follow these steps:
+
 1.  Fork the repository.
 2.  Create a feature branch (`git checkout -b feature/AmazingFeature`).
-3.  Commit your changes.
-4.  Open a Pull Request.
+3.  Commit your changes (`git commit -m 'Add some AmazingFeature'`).
+4.  Push to the branch (`git push origin feature/AmazingFeature`).
+5.  Open a Pull Request.
 
 ## 📄 License
 
-Distributed under the MIT License.
+Distributed under the MIT License. See `LICENSE` for more information.
