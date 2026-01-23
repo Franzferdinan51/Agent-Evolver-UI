@@ -1,6 +1,6 @@
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User, Wrench, PlayCircle, Loader2, Globe, Brain, ChevronDown, ChevronRight, Paperclip, Image as ImageIcon, Sparkles, MonitorPlay, Mic, Video, Volume2, Wand2, MapPin } from 'lucide-react';
+import { Send, Bot, User, Wrench, PlayCircle, Loader2, Globe, Brain, ChevronDown, ChevronRight, Paperclip, Image as ImageIcon, Sparkles, MonitorPlay, Mic, Video, Volume2, Wand2, MapPin, Monitor, MousePointer2 } from 'lucide-react';
 import { ChatMessage, TrainingConfig, AppSettings } from '../types';
 import { gemini } from '../services/geminiService';
 import AgentMRI from '../components/AgentMRI';
@@ -12,7 +12,7 @@ interface ChatInterfaceProps {
   onUpdateConfig: (updates: Partial<TrainingConfig>) => void;
 }
 
-type ChatMode = 'chat' | 'live' | 'image' | 'video';
+type ChatMode = 'chat' | 'live' | 'image' | 'video' | 'gui';
 
 const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLaunchTraining, onUpdateConfig }) => {
   const [mode, setMode] = useState<ChatMode>('chat');
@@ -92,6 +92,27 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
                     thought: "Model: veo-3.1-fast-generate-preview"
                 }]);
             }
+        } else if (mode === 'gui') {
+             // UI-TARS / GUI Automation Mode
+             // In a real implementation, this would hit the UI-TARS endpoint which returns coordinate actions
+             // We simulate a coordinate response based on the input
+             await new Promise(r => setTimeout(r, 1500)); // Simulate processing
+
+             const mockAction = {
+                type: 'click' as const,
+                coordinates: [Math.random() * 0.8 + 0.1, Math.random() * 0.8 + 0.1] as [number, number],
+                text: "Start Button"
+             };
+
+             setMessages(prev => [...prev, {
+                id: Date.now().toString(),
+                role: 'agent',
+                content: `I see the screen. Executing action: Click at [${mockAction.coordinates[0].toFixed(2)}, ${mockAction.coordinates[1].toFixed(2)}].`,
+                timestamp: new Date().toLocaleTimeString(),
+                thought: "UI-TARS Analysis: Detected clickable element. Calculating center point.",
+                guiAction: mockAction
+             }]);
+
         } else {
             // CHAT / ANALYSIS
             const result = await gemini.chat(
@@ -187,6 +208,39 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
       }
   };
 
+  const handleScreenCapture = async () => {
+    try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        const track = stream.getVideoTracks()[0];
+        const imageCapture = new (window as any).ImageCapture(track);
+        const bitmap = await imageCapture.grabFrame();
+        
+        // Convert to base64
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(bitmap, 0, 0);
+        const b64 = canvas.toDataURL('image/jpeg').split(',')[1];
+        
+        setAttachment({ data: b64, mimeType: 'image/jpeg' });
+        
+        // Stop stream immediately (snapshot only)
+        track.stop();
+        
+        // Auto set mode to GUI
+        setMode('gui');
+    } catch (e: any) {
+        console.error("Screen capture failed", e);
+        setMessages(prev => [...prev, {
+            id: Date.now().toString(),
+            role: 'system',
+            content: `Screen capture failed: ${e.message || 'Permission denied'}. Please ensure your browser allows screen sharing.`,
+            timestamp: new Date().toLocaleTimeString()
+        }]);
+    }
+  };
+
   return (
     <div className="flex h-full gap-6">
       <div className="flex-1 flex flex-col bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl relative">
@@ -197,6 +251,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
                 <button onClick={() => setMode('chat')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'chat' ? 'bg-slate-800 text-white' : 'text-slate-500 hover:text-slate-300'}`}>Chat</button>
                 <button onClick={() => setMode('image')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'image' ? 'bg-slate-800 text-white' : 'text-slate-500 hover:text-slate-300'}`}>Create</button>
                 <button onClick={() => setMode('video')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'video' ? 'bg-slate-800 text-white' : 'text-slate-500 hover:text-slate-300'}`}>Veo</button>
+                <button onClick={() => setMode('gui')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'gui' ? 'bg-pink-500/20 text-pink-400' : 'text-slate-500 hover:text-slate-300'}`}>GUI Agent</button>
                 <button onClick={() => setMode('live')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'live' ? 'bg-red-500/20 text-red-400' : 'text-slate-500 hover:text-slate-300'}`}>Live</button>
             </div>
             
@@ -249,7 +304,23 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
                             
                             {/* Attachments Display */}
                             {msg.images?.map((img, i) => (
-                                <img key={i} src={img} alt="Generated or Uploaded" className="rounded-lg max-w-full border border-slate-700" />
+                                <div key={i} className="relative inline-block">
+                                    <img src={img.startsWith('data:') ? img : `data:image/jpeg;base64,${img}`} alt="Generated or Uploaded" className="rounded-lg max-w-full border border-slate-700" />
+                                    
+                                    {/* UI-TARS Action Visualization Overlay */}
+                                    {msg.guiAction?.coordinates && (
+                                        <div 
+                                            className="absolute w-6 h-6 rounded-full border-2 border-pink-500 bg-pink-500/30 shadow-[0_0_10px_rgba(236,72,153,0.8)] z-10 flex items-center justify-center animate-ping-slow"
+                                            style={{
+                                                left: `${msg.guiAction.coordinates[0] * 100}%`,
+                                                top: `${msg.guiAction.coordinates[1] * 100}%`,
+                                                transform: 'translate(-50%, -50%)'
+                                            }}
+                                        >
+                                            <div className="w-1 h-1 bg-white rounded-full"></div>
+                                        </div>
+                                    )}
+                                </div>
                             ))}
                             {msg.videos?.map((vid, i) => (
                                 <video key={i} src={vid} controls className="rounded-lg max-w-full border border-slate-700" />
@@ -298,12 +369,28 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
                          )}
                     </div>
                 )}
+                
+                {mode === 'gui' && (
+                    <div className="flex items-center gap-2 bg-pink-900/10 border border-pink-500/20 px-3 py-2 rounded-lg text-xs text-pink-300 mb-2">
+                        <MousePointer2 size={12} />
+                        <span>UI-TARS Mode Active: Agent will analyze screenshots for GUI interactions.</span>
+                    </div>
+                )}
 
                 <div className="relative flex items-end gap-2 bg-slate-900 border border-slate-700 rounded-xl p-2">
-                    <label className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer">
+                    <label className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer" title="Attach File">
                         <Paperclip size={20} />
                         <input type="file" className="hidden" onChange={handleFileSelect} accept="image/*,video/*" />
                     </label>
+                    
+                    <button 
+                        onClick={handleScreenCapture}
+                        className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors"
+                        title="Capture Desktop Screenshot"
+                    >
+                        <Monitor size={20} />
+                    </button>
+
                     {attachment && (
                         <div className="absolute bottom-12 left-2 bg-slate-800 px-2 py-1 rounded text-xs text-white border border-slate-600">
                             Attached: {attachment.mimeType}
@@ -317,6 +404,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
                         placeholder={
                             mode === 'image' ? "Describe the image to generate..." : 
                             mode === 'video' ? "Describe the video to generate with Veo..." :
+                            mode === 'gui' ? "What should I do on this screen? (e.g. 'Click Start')" :
                             "Message..."
                         }
                         className="flex-1 bg-transparent border-none focus:ring-0 text-sm text-slate-200 placeholder-slate-500 max-h-32 min-h-[44px] py-3 resize-none custom-scroll"

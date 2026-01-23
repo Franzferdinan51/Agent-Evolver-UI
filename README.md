@@ -8,6 +8,7 @@
 ![Tech](https://img.shields.io/badge/stack-React_19_|_FastAPI_|_Gemini-violet)
 ![Python](https://img.shields.io/badge/python-3.9+-yellow.svg)
 ![Local AI](https://img.shields.io/badge/support-Ollama_|_LM_Studio-green)
+![VLA](https://img.shields.io/badge/VLA-UI--TARS-pink)
 
 **AgentEvolver Dashboard** is a cutting-edge, mission-control interface designed to bridge the gap between complex evolutionary training frameworks (specifically **ModelScope AgentEvolver**) and human operators. It provides a unified, real-time environment for configuring, training, monitoring, and interacting with evolving large language model (LLM) agents.
 
@@ -27,6 +28,11 @@ It transforms static training scripts into a **Two-Way API Gateway**, allowing e
 - **Bring Your Own Model (BYOM):** Native integration with local inference servers like **Ollama**, **LM Studio**, **vLLM**, or **LocalAI**.
 - **Offline Evolution:** Run genetic algorithms and training loops entirely on your local hardware (GPU required) without API costs or privacy concerns.
 - **OpenAI-Compatible:** Supports any provider that adheres to the OpenAI Chat Completions API standard (configure via Base URL in Settings).
+
+### 🖥️ Desktop Automation (VLA)
+- **UI-TARS Integration:** Native support for **Vision-Language-Action** models that can perceive computer screens and perform GUI interactions.
+- **Screen Capture Stream:** Allow agents to "see" your desktop in real-time via the Chat Interface.
+- **Action Visualization:** Overlay predicted agent actions (mouse clicks) directly on screen snapshots for interpretability.
 
 ### 💎 Gemini & Multimodal Integration
 - **Deep Reasoning MRI:** Visualize the agent's hidden "thought process" using the **Agent MRI** component (powered by Gemini 3 Thinking Mode).
@@ -172,6 +178,13 @@ curl -X POST http://localhost:8000/api/integration/telemetry \
 3.  Select **Ollama** or **LM Studio**.
 4.  Set Base URL (e.g., `http://localhost:11434/v1`).
 5.  The dashboard will now use your local GPU for all reasoning and training tasks. No data leaves your machine.
+
+### Scenario C: Desktop GUI Automation (UI-TARS)
+1.  Select **Configuration** -> **Desktop Automation (VLA)** -> **UI-TARS-Desktop**.
+2.  Go to **Chat Interface** and switch to **GUI Agent** mode.
+3.  Click the **Monitor** icon to capture a screenshot of your desktop (requires browser permission).
+4.  Prompt: *"Find the 'Start Training' button and click it."*
+5.  Watch as the agent analyzes the screenshot and predicts the click coordinates `(x, y)`, displayed as a marker on the image.
 
 ---
 

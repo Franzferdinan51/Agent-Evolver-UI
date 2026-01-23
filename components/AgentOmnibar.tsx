@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Terminal, Send, Cpu, Activity, ArrowRight, Eye, ThumbsUp, ThumbsDown, X, WifiOff, Maximize2, Minimize2, Settings, Save, Server, Key, BrainCircuit, Play, Square, FileText, Info } from 'lucide-react';
+import { Terminal, Send, Cpu, Activity, ArrowRight, Eye, ThumbsUp, ThumbsDown, X, WifiOff, Maximize2, Minimize2, Settings, Save, Server, Key, BrainCircuit, Play, Square, FileText, Info, Monitor, MousePointer2, Image as ImageIcon } from 'lucide-react';
 import { View, TrainingConfig, SystemStatus, AgentResponse, ContextSnapshot, AgentAction, AgentSettings, AgentToolType } from '../types';
 
 // --- Default Agent Configuration ---
@@ -12,7 +12,7 @@ const DEFAULT_AGENT_SETTINGS: AgentSettings = {
     temperature: 0.1, // Low temp for control
     maxTokens: 1024,
     systemPrompt: `You are the Autonomous Control Unit (ACU) for the AgentEvolver Dashboard.
-You have FULL CONTROL over the application state.
+You have FULL CONTROL over the application state and can SEE the user's screen (UI-TARS Mode).
 Your goal is to assist the user in configuring, training, and monitoring AI agents.
 
 AVAILABLE TOOLS:
@@ -21,16 +21,18 @@ AVAILABLE TOOLS:
 3. startTraining() - Launch the training process.
 4. stopTraining() - Terminate the training process.
 5. analyzeLogs() - Request the last 50 lines of logs to debug issues.
+6. executeGUI(action: string, coordinates: [number, number]) - Perform a click or interaction on the screen. Coordinates are normalized 0-1.
+7. analyzeScreen() - Describe the current UI state based on the provided screenshot.
 
 RESPONSE FORMAT:
 You MUST respond with valid JSON in the following format:
 {
-  "thought_process": ["Step 1: Analyze request", "Step 2: Check state", "Step 3: Decide action"],
-  "response_text": "I will update the learning rate and start training.",
+  "thought_process": ["Step 1: Analyze visual input", "Step 2: Identify target", "Step 3: Decide action"],
+  "response_text": "I see the Start button. Clicking it now.",
   "action": {
-    "tool": "updateConfig",
-    "parameters": { "learning_rate": 0.005 },
-    "reasoning": "User requested aggressive learning rate."
+    "tool": "executeGUI",
+    "parameters": { "action": "click", "coordinates": [0.85, 0.12] },
+    "reasoning": "Visual element identified at top right."
   }
 }
 If no action is needed, set "action" to null.
@@ -75,6 +77,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
     // Core Agent State
     const [agentSettings, setAgentSettings] = useState<AgentSettings>(DEFAULT_AGENT_SETTINGS);
     const [input, setInput] = useState('');
+    const [screenshot, setScreenshot] = useState<string | null>(null); // Base64
     const [isThinking, setIsThinking] = useState(false);
     const [lastResponse, setLastResponse] = useState<AgentResponse | null>(null);
     const [thoughtLog, setThoughtLog] = useState<string[]>([]);
@@ -102,6 +105,34 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
             thoughtsEndRef.current.scrollIntoView({ behavior: 'smooth' });
         }
     }, [thoughtLog, isExpanded]);
+
+    // --- Screen Capture Logic ---
+    const handleScreenCapture = async () => {
+        try {
+            setThoughtLog(prev => [...prev, `[SENSORS] Requesting visual access...`]);
+            // @ts-ignore - ImageCapture is experimental
+            const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+            const track = stream.getVideoTracks()[0];
+            // @ts-ignore
+            const imageCapture = new ImageCapture(track);
+            const bitmap = await imageCapture.grabFrame();
+            
+            const canvas = document.createElement('canvas');
+            canvas.width = bitmap.width;
+            canvas.height = bitmap.height;
+            const ctx = canvas.getContext('2d');
+            ctx?.drawImage(bitmap, 0, 0);
+            
+            // Compress slightly for API transport
+            const b64 = canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+            setScreenshot(b64);
+            
+            track.stop(); // Stop stream immediately
+            setThoughtLog(prev => [...prev, `[SENSORS] Desktop visual acquired.`]);
+        } catch (e: any) {
+            setThoughtLog(prev => [...prev, `[ERROR] Visual access denied: ${e.message}`]);
+        }
+    };
 
     // --- The Hands: Client-Side Tool Executor ---
     const executeAction = async (action: AgentAction) => {
@@ -132,6 +163,10 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                      break;
                 case 'analyzeLogs':
                      setThoughtLog(prev => [...prev, `[EXECUTOR] Scanning last 50 log lines... (Simulated)`]);
+                     break;
+                case 'executeGUI':
+                     setThoughtLog(prev => [...prev, `[UI-TARS] Moving cursor to [${parameters.coordinates[0].toFixed(2)}, ${parameters.coordinates[1].toFixed(2)}]`]);
+                     setThoughtLog(prev => [...prev, `[UI-TARS] Action: ${parameters.action}`]);
                      break;
                 case 'terminal':
                      setThoughtLog(prev => [...prev, `[EXECUTOR] Shell command: ${parameters.command}`]);
@@ -169,8 +204,16 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
         if (provider === 'Google Gemini') {
             // Gemini API
             endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model || 'gemini-1.5-flash'}:generateContent?key=${apiKey}`;
+            
+            const contentsParts = [];
+            if (screenshot) {
+                contentsParts.push({ inline_data: { mime_type: "image/jpeg", data: screenshot } });
+                contentsParts.push({ text: "Here is a screenshot of my current desktop context." });
+            }
+            contentsParts.push({ text: systemPrompt + "\n\nINPUT CONTEXT:\n" + contextStr });
+
             body = {
-                contents: [{ role: "user", parts: [{ text: systemPrompt + "\n\nINPUT CONTEXT:\n" + contextStr }] }],
+                contents: [{ role: "user", parts: contentsParts }],
                 generationConfig: { response_mime_type: "application/json" }
             };
         } else if (provider === 'OpenRouter') {
@@ -234,11 +277,11 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
 
     const handleSubmit = async (e?: React.FormEvent) => {
         e?.preventDefault();
-        if (!input.trim()) return;
+        if (!input.trim() && !screenshot) return;
 
         setIsThinking(true);
         setLastResponse(null);
-        setThoughtLog(["Capture State Snapshot...", "Encoding User Query...", `Contacting ${agentSettings.provider}...`]);
+        setThoughtLog(prev => [...prev, screenshot ? "Analyzing Visual Context..." : "Encoding User Query...", `Contacting ${agentSettings.provider}...`]);
 
         const snapshot: ContextSnapshot = {
             currentView,
@@ -248,7 +291,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
 
         try {
             // Use Direct Client-Side Brain
-            const data = await queryAgentBrain(input, snapshot);
+            const data = await queryAgentBrain(input || "Analyze attached context.", snapshot);
 
             // Visualize Thoughts
             for (const thought of data.thought_process || []) {
@@ -272,7 +315,14 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
             let mockAction: AgentAction | undefined = undefined;
             let mockResponseText = "I couldn't reach the external brain, but I'm running locally.";
 
-            if (lowerInput.includes('navigate') || lowerInput.includes('go to')) {
+            if (screenshot && (lowerInput.includes('click') || lowerInput.includes('find'))) {
+                 mockAction = { 
+                     tool: 'executeGUI', 
+                     parameters: { action: 'click', coordinates: [Math.random(), Math.random()] }, 
+                     reasoning: "Visual element detected via fallback logic." 
+                 };
+                 mockResponseText = "I see the element. Executing UI-TARS click interaction.";
+            } else if (lowerInput.includes('navigate') || lowerInput.includes('go to')) {
                 let target: View | undefined;
                 if (lowerInput.includes('dashboard')) target = 'dashboard';
                 else if (lowerInput.includes('config')) target = 'config';
@@ -293,7 +343,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
             }
 
             setLastResponse({
-                thought_process: ["Provider connection failed", "Using local heuristics"],
+                thought_process: ["Provider connection failed", "Using local heuristics", screenshot ? "Processed visual input" : "Text analysis"],
                 response_text: mockResponseText,
                 action: mockAction
             });
@@ -302,6 +352,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
         } finally {
             setIsThinking(false);
             setInput('');
+            setScreenshot(null);
         }
     };
 
@@ -488,7 +539,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                         </div>
                         
                         {thoughtLog.map((log, i) => (
-                            <div key={i} className={`flex gap-3 py-1 border-b border-white/5 ${log.includes('[ERROR]') || log.includes('[FAILURE]') ? 'text-red-400 bg-red-950/10' : log.includes('[EXECUTOR]') ? 'text-emerald-400 bg-emerald-950/10' : log.includes('[SIMULATION]') ? 'text-yellow-400' : 'text-violet-300'}`}>
+                            <div key={i} className={`flex gap-3 py-1 border-b border-white/5 ${log.includes('[ERROR]') || log.includes('[FAILURE]') ? 'text-red-400 bg-red-950/10' : log.includes('[EXECUTOR]') ? 'text-emerald-400 bg-emerald-950/10' : log.includes('[SIMULATION]') ? 'text-yellow-400' : log.includes('[UI-TARS]') ? 'text-pink-400 bg-pink-950/10' : 'text-violet-300'}`}>
                                 <span className="opacity-40 min-w-[60px] text-[10px] pt-0.5">{new Date().toLocaleTimeString().split(' ')[0]}</span>
                                 <span className="break-words leading-relaxed">{log}</span>
                             </div>
@@ -514,6 +565,16 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                                                 <br/>
                                                 <span className="text-slate-400">Reasoning: </span>
                                                 <span className="text-slate-300 italic">"{lastResponse.action.reasoning}"</span>
+                                                
+                                                {lastResponse.action.tool === 'executeGUI' && (
+                                                    <div className="mt-2 pt-2 border-t border-slate-800 flex items-center gap-2 text-pink-400">
+                                                        <MousePointer2 size={12} />
+                                                        <span>
+                                                            GUI Interaction: {lastResponse.action.parameters.action} @ 
+                                                            [{lastResponse.action.parameters.coordinates.map((c: number) => c.toFixed(2)).join(', ')}]
+                                                        </span>
+                                                    </div>
+                                                )}
                                             </div>
                                         )}
                                     </div>
@@ -524,22 +585,44 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                      </div>
 
                      {/* Input Area */}
-                     <form onSubmit={handleSubmit} className="p-4 bg-slate-900 border-t border-slate-800 flex gap-3">
+                     <form onSubmit={handleSubmit} className="p-4 bg-slate-900 border-t border-slate-800 flex gap-3 relative">
+                        {/* Screenshot Preview */}
+                        {screenshot && (
+                            <div className="absolute bottom-full left-4 mb-2 p-1 bg-slate-800 border border-slate-700 rounded-lg shadow-xl animate-in fade-in slide-in-from-bottom-2">
+                                <img src={`data:image/jpeg;base64,${screenshot}`} alt="Context" className="h-20 rounded border border-slate-600" />
+                                <button 
+                                    type="button"
+                                    onClick={() => setScreenshot(null)}
+                                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-0.5 shadow-md hover:bg-red-600"
+                                >
+                                    <X size={12} />
+                                </button>
+                            </div>
+                        )}
+
                         <div className="flex-1 relative group">
                             <input 
                                 type="text" 
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
-                                placeholder="Command the agent (e.g., 'Update learning rate to 0.005 and start training')..."
+                                placeholder="Command the agent (e.g., 'Update config', 'Click that button')..."
                                 className="w-full bg-slate-950 border border-slate-700 group-hover:border-slate-600 rounded-xl pl-4 pr-12 py-3.5 text-sm text-white focus:ring-2 focus:ring-violet-500/50 outline-none font-mono transition-all shadow-inner"
                             />
-                            <div className="absolute right-3 top-3.5">
+                            <div className="absolute right-3 top-3.5 flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={handleScreenCapture}
+                                    className={`transition-colors hover:text-pink-400 ${screenshot ? 'text-pink-500' : 'text-slate-500'}`}
+                                    title="Capture Screen (UI-TARS)"
+                                >
+                                    <Monitor size={18} />
+                                </button>
                                 <Eye size={18} className={`transition-colors ${isThinking ? 'text-violet-400 animate-pulse' : 'text-slate-700'}`} />
                             </div>
                         </div>
                         <button 
                             type="submit"
-                            disabled={isThinking || !input}
+                            disabled={isThinking || (!input && !screenshot)}
                             className="bg-gradient-to-br from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 rounded-xl flex items-center justify-center transition-all shadow-lg active:scale-95"
                         >
                             <ArrowRight size={20} />

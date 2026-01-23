@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { TrainingConfig } from '../types';
-import { Save, RefreshCw, Info, Leaf, TrendingUp, ShieldCheck, Zap, Gamepad2, Ghost, Network, FolderOpen, Dna, GitBranch, Gauge } from 'lucide-react';
+import { Save, RefreshCw, Info, Leaf, TrendingUp, ShieldCheck, Zap, Gamepad2, Ghost, Network, FolderOpen, Dna, GitBranch, Gauge, MousePointer2 } from 'lucide-react';
 
 interface ConfigEditorProps {
   config: TrainingConfig;
@@ -81,6 +81,16 @@ const PRESETS: Record<string, Partial<TrainingConfig>> = {
     mode: 'Basic GRPO',
     use_reme: true,
     output_dir: './checkpoints/gba'
+  },
+  'ui-tars': {
+    model_name: 'UI-TARS-7B-SFT',
+    environment: 'UI-TARS-Desktop',
+    learning_rate: 0.00005,
+    batch_size: 8,
+    mode: 'Full AgentEvolver',
+    use_reme: true,
+    evolution_strategy: 'evolutionary_strategy',
+    output_dir: './checkpoints/ui-tars'
   }
 };
 
@@ -110,7 +120,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config: initialConfig, onSa
     <div className="max-w-4xl mx-auto space-y-6">
       
       {/* Preset Selector */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-3">
         <button onClick={() => applyPreset('cannabis')} className="bg-slate-900 border border-slate-800 hover:border-emerald-500/50 hover:bg-emerald-500/10 p-3 rounded-xl flex flex-col items-center gap-2 transition-all group">
             <Leaf className="text-emerald-500" size={20} />
             <span className="text-xs font-semibold text-slate-300 group-hover:text-emerald-400 text-center">AgriTech</span>
@@ -130,6 +140,10 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config: initialConfig, onSa
         <button onClick={() => applyPreset('retro-gba')} className="bg-slate-900 border border-slate-800 hover:border-purple-500/50 hover:bg-purple-500/10 p-3 rounded-xl flex flex-col items-center gap-2 transition-all group">
             <Ghost className="text-purple-500" size={20} />
             <span className="text-xs font-semibold text-slate-300 group-hover:text-purple-400 text-center">GBA</span>
+        </button>
+        <button onClick={() => applyPreset('ui-tars')} className="bg-slate-900 border border-slate-800 hover:border-pink-500/50 hover:bg-pink-500/10 p-3 rounded-xl flex flex-col items-center gap-2 transition-all group">
+            <MousePointer2 className="text-pink-500" size={20} />
+            <span className="text-xs font-semibold text-slate-300 group-hover:text-pink-400 text-center">UI-TARS</span>
         </button>
          <button onClick={() => applyPreset('default')} className="bg-slate-900 border border-slate-800 hover:border-slate-500/50 hover:bg-slate-500/10 p-3 rounded-xl flex flex-col items-center gap-2 transition-all group">
             <Zap className="text-slate-500" size={20} />
@@ -184,6 +198,10 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config: initialConfig, onSa
                       <optgroup label="General">
                         <option value="AppWorld">AppWorld (General iOS/Android)</option>
                         <option value="WebShop">WebShop (E-commerce)</option>
+                      </optgroup>
+                      <optgroup label="Desktop Automation (VLA)">
+                        <option value="UI-TARS-Desktop">UI-TARS-Desktop (GUI Control)</option>
+                        <option value="OS-World">OS-World (Ubuntu/Windows)</option>
                       </optgroup>
                       <optgroup label="Specialized">
                         <option value="CannabisGrower-v2">CannabisGrower-v2 (AgriTech Simulation)</option>
@@ -271,6 +289,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config: initialConfig, onSa
                       className="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-slate-200 focus:ring-2 focus:ring-violet-500 outline-none"
                   />
                   <datalist id="model-options">
+                    <option value="UI-TARS-7B-SFT" />
                     <option value="Qwen2.5-7B-Instruct" />
                     <option value="Qwen2.5-14B-Instruct" />
                     <option value="Qwen2.5-32B-Instruct" />

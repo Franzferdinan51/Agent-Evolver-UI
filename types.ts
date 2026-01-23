@@ -1,7 +1,7 @@
 
 export interface TrainingConfig {
   model_name: string;
-  environment: 'AppWorld' | 'WebShop' | 'CannabisGrower-v2' | 'CryptoTrader-Pro' | 'CyberSecSim' | 'PyBoy-PokemonRed' | 'PyBoy-SuperMario' | 'GBA-FireEmblem' | 'GBA-Zelda' | 'ProteinFolding-Alpha' | 'MuJoCo-Ant' | 'SWE-Bench-Lite' | 'SocialSim-Village' | 'TrafficControl-AI';
+  environment: 'AppWorld' | 'WebShop' | 'CannabisGrower-v2' | 'CryptoTrader-Pro' | 'CyberSecSim' | 'PyBoy-PokemonRed' | 'PyBoy-SuperMario' | 'GBA-FireEmblem' | 'GBA-Zelda' | 'ProteinFolding-Alpha' | 'MuJoCo-Ant' | 'SWE-Bench-Lite' | 'SocialSim-Village' | 'TrafficControl-AI' | 'UI-TARS-Desktop' | 'OS-World';
   api_key: string;
   // Local / Custom LLM Support
   llm_base_url?: string; 
@@ -120,6 +120,11 @@ export interface ChatMessage {
   videos?: string[];
   audio?: string;        // Base64 audio
   isTrainingTrigger?: boolean; // Visual indicator if this started a job
+  guiAction?: {          // UI-TARS action prediction
+      type: 'click' | 'type' | 'scroll';
+      coordinates?: [number, number]; // Normalized 0-1
+      text?: string;
+  };
 }
 
 export interface SystemStatus {
@@ -140,7 +145,8 @@ export type AgentToolType =
   | 'stopTraining' 
   | 'analyzeLogs' 
   | 'searchMemory'
-  | 'terminal';
+  | 'terminal'
+  | 'executeGUI';
 
 export interface AgentAction {
   tool: AgentToolType;
