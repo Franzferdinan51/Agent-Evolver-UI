@@ -327,10 +327,15 @@ const App: React.FC = () => {
                    {currentView === 'logs' && <AlertTriangle size={18} className="text-violet-500" />}
                    {currentView === 'dashboard' ? 'Mission Control' : currentView.replace('-', ' ')}
                 </h2>
-                <div className="hidden md:flex items-center gap-2 text-[10px] text-slate-500 bg-slate-900 border border-slate-800 px-2 py-1 rounded-md">
+                <button
+                    onClick={() => setIsCmdOpen(true)}
+                    className="hidden md:flex items-center gap-2 text-[10px] text-slate-500 bg-slate-900 border border-slate-800 px-2 py-1 rounded-md cursor-pointer hover:bg-slate-800 transition-colors"
+                    title="Press Cmd+K or click to search"
+                    type="button"
+                >
                     <span className="font-mono">⌘K</span>
                     <span>to search</span>
-                </div>
+                </button>
             </div>
             
             <div className="flex items-center gap-4">
