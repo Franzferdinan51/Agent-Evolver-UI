@@ -95,4 +95,5 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) => {
   );
 };
 
-export default Sidebar;
+// ⚡ Bolt Optimization: Memoize Sidebar to prevent re-renders on high-frequency parent updates (logs/metrics)
+export default React.memo(Sidebar);
