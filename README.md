@@ -46,6 +46,7 @@ It transforms static training scripts into a **Two-Way API Gateway**, allowing e
 
 ### 🕹️ "God Mode" & Omnibar
 - **Natural Language Control:** Use the Agent Omnibar to control the dashboard itself. Command it: *"Update learning rate to 0.005, switch to the CyberSec environment, and start training."*
+- **Visual Awareness (UI-TARS):** The Omnibar can now "see" your screen. Click the Monitor icon to attach a screenshot and ask: *"What is on the screen right now?"* or *"Click the start button for me."*
 - **Matrix Console:** A cyberpunk-styled log viewer with "Zen Mode" and a real-time Human Feedback slider for RLHF signal injection.
 
 ### 💾 Persistence & Infrastructure
@@ -185,6 +186,21 @@ curl -X POST http://localhost:8000/api/integration/telemetry \
 3.  Click the **Monitor** icon to capture a screenshot of your desktop (requires browser permission).
 4.  Prompt: *"Find the 'Start Training' button and click it."*
 5.  Watch as the agent analyzes the screenshot and predicts the click coordinates `(x, y)`, displayed as a marker on the image.
+
+---
+
+## 🏆 Credits & Acknowledgements
+
+This project stands on the shoulders of giants. We gratefully acknowledge the following open-source projects and platforms that made this dashboard possible:
+
+*   **[ModelScope AgentEvolver](https://github.com/modelscope/AgentEvolver)** - The core evolutionary training framework and algorithm implementation.
+*   **[UI-TARS](https://github.com/bytedance/UI-TARS)** - The Vision-Language-Action model powering the Desktop GUI Automation features.
+*   **[Google Gemini API](https://ai.google.dev/)** - Powers the multimodal reasoning, thinking mode, and generative media generation (Veo/Imagen).
+*   **[PyBoy](https://github.com/Baekalfen/PyBoy)** - Game Boy emulator used for the Retro Gaming environments.
+*   **[FastAPI](https://fastapi.tiangolo.com/)** - High-performance Python backend framework.
+*   **[React](https://react.dev/)** - The library for web and native user interfaces.
+*   **[Lucide](https://lucide.dev/)** - Beautiful & consistent icon toolkit.
+*   **[Recharts](https://recharts.org/)** - Redefined chart library built with React and D3.
 
 ---
 
