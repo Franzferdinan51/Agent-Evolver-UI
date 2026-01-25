@@ -276,10 +276,14 @@ async def websocket_endpoint(websocket: WebSocket):
     except WebSocketDisconnect:
         logger.info("Client disconnected")
 
-# Serve Frontend
+# Serve Frontend (Production Build)
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if os.path.exists(os.path.join(project_root, "index.html")):
-    app.mount("/", StaticFiles(directory=project_root, html=True), name="static")
+dist_path = os.path.join(project_root, "dist")
+
+if os.path.exists(os.path.join(dist_path, "index.html")):
+    app.mount("/", StaticFiles(directory=dist_path, html=True), name="static")
+else:
+    logger.warning("Frontend build not found. Run 'pnpm build' to generate the 'dist' folder.")
 
 if __name__ == "__main__":
     import uvicorn

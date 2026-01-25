@@ -1,0 +1,4 @@
+## 2024-05-22 - Static File Directory Traversal
+**Vulnerability:** The backend server was configured to serve the entire repository root as static files (`app.mount("/", StaticFiles(directory=project_root)...)`). This exposed sensitive files including source code, `.git` directory, and the SQLite database (`agent_evolver.db`) containing API keys.
+**Learning:** Convenience in development (serving root to access `index.html`) can lead to catastrophic information disclosure in production if not strictly separated. The assumption that `index.html` being in root makes it safe to serve root is dangerous.
+**Prevention:** Always serve a dedicated build directory (e.g., `dist/` or `static/`) for frontend assets. Never serve the application root. Use build steps to move necessary artifacts to the serving directory.
