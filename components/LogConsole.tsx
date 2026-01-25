@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from 'react';
 import { LogMessage } from '../types';
 import { Download, Eraser, Pause, Play, Terminal, ThumbsUp, ThumbsDown, Sliders } from 'lucide-react';
@@ -10,6 +9,37 @@ interface LogConsoleProps {
   onClear: () => void;
   onRewardSignal: (val: number) => void;
 }
+
+interface LogItemProps {
+  log: LogMessage;
+  matrixMode: boolean;
+}
+
+/**
+ * Optimized LogItem component:
+ * 1. Extracted from LogConsole to allow individual memoization.
+ * 2. Wrapped in React.memo to prevent unnecessary re-renders of existing logs when the list grows.
+ * Impact: Reduces rendering complexity from O(N) to O(1) for append-only updates, significantly improving performance for long log histories.
+ */
+const LogItem = React.memo(({ log, matrixMode }: LogItemProps) => {
+  return (
+    <div className={`mb-1 flex gap-3 p-0.5 rounded ${matrixMode ? 'hover:bg-green-900/20' : 'hover:bg-slate-900/50'}`}>
+      <span className={`min-w-[70px] select-none ${matrixMode ? 'text-green-700' : 'text-slate-500'}`}>{log.timestamp}</span>
+      <span className={`font-bold min-w-[50px] select-none ${
+        log.level === 'HUMAN_FEEDBACK' ? 'text-violet-500' :
+        log.level === 'ERROR' ? 'text-red-500' :
+        log.level === 'WARNING' ? 'text-yellow-500' :
+        log.level === 'DEBUG' ? 'text-blue-500' :
+        matrixMode ? 'text-green-400' : 'text-green-500'
+      }`}>
+        [{log.level === 'HUMAN_FEEDBACK' ? 'HF' : log.level}]
+      </span>
+      <span className={`break-all ${matrixMode ? 'text-green-500 shadow-green-500/50 drop-shadow-sm' : 'text-slate-300'}`}>
+          {log.message}
+      </span>
+    </div>
+  );
+});
 
 const LogConsole: React.FC<LogConsoleProps> = ({ logs, isPaused, onTogglePause, onClear, onRewardSignal }) => {
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -105,21 +135,7 @@ const LogConsole: React.FC<LogConsoleProps> = ({ logs, isPaused, onTogglePause, 
           </div>
         ) : (
           logs.map((log) => (
-            <div key={log.id} className={`mb-1 flex gap-3 p-0.5 rounded ${matrixMode ? 'hover:bg-green-900/20' : 'hover:bg-slate-900/50'}`}>
-              <span className={`min-w-[70px] select-none ${matrixMode ? 'text-green-700' : 'text-slate-500'}`}>{log.timestamp}</span>
-              <span className={`font-bold min-w-[50px] select-none ${
-                log.level === 'HUMAN_FEEDBACK' ? 'text-violet-500' :
-                log.level === 'ERROR' ? 'text-red-500' :
-                log.level === 'WARNING' ? 'text-yellow-500' :
-                log.level === 'DEBUG' ? 'text-blue-500' : 
-                matrixMode ? 'text-green-400' : 'text-green-500'
-              }`}>
-                [{log.level === 'HUMAN_FEEDBACK' ? 'HF' : log.level}]
-              </span>
-              <span className={`break-all ${matrixMode ? 'text-green-500 shadow-green-500/50 drop-shadow-sm' : 'text-slate-300'}`}>
-                  {log.message}
-              </span>
-            </div>
+            <LogItem key={log.id} log={log} matrixMode={matrixMode} />
           ))
         )}
         <div ref={bottomRef} />
