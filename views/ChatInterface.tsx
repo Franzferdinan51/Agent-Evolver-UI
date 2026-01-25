@@ -247,22 +247,22 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
         
         {/* Toolbar */}
         <div className="p-3 border-b border-slate-800 bg-slate-900/80 backdrop-blur flex justify-between items-center z-10">
-            <div className="flex gap-2 bg-slate-900 p-1 rounded-lg border border-slate-800">
-                <button onClick={() => setMode('chat')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'chat' ? 'bg-slate-800 text-white' : 'text-slate-500 hover:text-slate-300'}`}>Chat</button>
-                <button onClick={() => setMode('image')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'image' ? 'bg-slate-800 text-white' : 'text-slate-500 hover:text-slate-300'}`}>Create</button>
-                <button onClick={() => setMode('video')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'video' ? 'bg-slate-800 text-white' : 'text-slate-500 hover:text-slate-300'}`}>Veo</button>
-                <button onClick={() => setMode('gui')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'gui' ? 'bg-pink-500/20 text-pink-400' : 'text-slate-500 hover:text-slate-300'}`}>GUI Agent</button>
-                <button onClick={() => setMode('live')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'live' ? 'bg-red-500/20 text-red-400' : 'text-slate-500 hover:text-slate-300'}`}>Live</button>
+            <div className="flex gap-2 bg-slate-900 p-1 rounded-lg border border-slate-800" role="tablist" aria-label="Chat Mode Selection">
+                <button onClick={() => setMode('chat')} role="tab" aria-selected={mode === 'chat'} aria-label="Chat Mode" className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'chat' ? 'bg-slate-800 text-white' : 'text-slate-500 hover:text-slate-300'}`}>Chat</button>
+                <button onClick={() => setMode('image')} role="tab" aria-selected={mode === 'image'} aria-label="Image Generation Mode" className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'image' ? 'bg-slate-800 text-white' : 'text-slate-500 hover:text-slate-300'}`}>Create</button>
+                <button onClick={() => setMode('video')} role="tab" aria-selected={mode === 'video'} aria-label="Video Generation Mode" className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'video' ? 'bg-slate-800 text-white' : 'text-slate-500 hover:text-slate-300'}`}>Veo</button>
+                <button onClick={() => setMode('gui')} role="tab" aria-selected={mode === 'gui'} aria-label="GUI Agent Mode" className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'gui' ? 'bg-pink-500/20 text-pink-400' : 'text-slate-500 hover:text-slate-300'}`}>GUI Agent</button>
+                <button onClick={() => setMode('live')} role="tab" aria-selected={mode === 'live'} aria-label="Live Voice Mode" className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${mode === 'live' ? 'bg-red-500/20 text-red-400' : 'text-slate-500 hover:text-slate-300'}`}>Live</button>
             </div>
             
             <div className="flex items-center gap-2">
-                 <button onClick={() => setWebSearch(!webSearch)} className={`p-2 rounded-lg transition-all ${webSearch ? 'bg-blue-500/20 text-blue-400' : 'text-slate-600 hover:bg-slate-800'}`} title="Search Grounding">
+                 <button onClick={() => setWebSearch(!webSearch)} aria-pressed={webSearch} aria-label="Toggle Search Grounding" className={`p-2 rounded-lg transition-all ${webSearch ? 'bg-blue-500/20 text-blue-400' : 'text-slate-600 hover:bg-slate-800'}`} title="Search Grounding">
                     <Globe size={16} />
                 </button>
-                 <button onClick={() => setMaps(!maps)} className={`p-2 rounded-lg transition-all ${maps ? 'bg-emerald-500/20 text-emerald-400' : 'text-slate-600 hover:bg-slate-800'}`} title="Maps Grounding">
+                 <button onClick={() => setMaps(!maps)} aria-pressed={maps} aria-label="Toggle Maps Grounding" className={`p-2 rounded-lg transition-all ${maps ? 'bg-emerald-500/20 text-emerald-400' : 'text-slate-600 hover:bg-slate-800'}`} title="Maps Grounding">
                     <MapPin size={16} />
                 </button>
-                 <button onClick={() => setThinking(!thinking)} className={`p-2 rounded-lg transition-all ${thinking ? 'bg-violet-500/20 text-violet-400' : 'text-slate-600 hover:bg-slate-800'}`} title="Thinking Mode">
+                 <button onClick={() => setThinking(!thinking)} aria-pressed={thinking} aria-label="Toggle Thinking Mode" className={`p-2 rounded-lg transition-all ${thinking ? 'bg-violet-500/20 text-violet-400' : 'text-slate-600 hover:bg-slate-800'}`} title="Thinking Mode">
                     <Brain size={16} />
                 </button>
             </div>
@@ -378,7 +378,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
                 )}
 
                 <div className="relative flex items-end gap-2 bg-slate-900 border border-slate-700 rounded-xl p-2">
-                    <label className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer" title="Attach File">
+                    <label className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer" title="Attach File" aria-label="Attach File">
                         <Paperclip size={20} />
                         <input type="file" className="hidden" onChange={handleFileSelect} accept="image/*,video/*" />
                     </label>
@@ -387,6 +387,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
                         onClick={handleScreenCapture}
                         className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors"
                         title="Capture Desktop Screenshot"
+                        aria-label="Capture Desktop Screenshot"
                     >
                         <Monitor size={20} />
                     </button>
@@ -394,7 +395,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
                     {attachment && (
                         <div className="absolute bottom-12 left-2 bg-slate-800 px-2 py-1 rounded text-xs text-white border border-slate-600">
                             Attached: {attachment.mimeType}
-                            <button onClick={() => setAttachment(null)} className="ml-2 text-red-400">x</button>
+                            <button onClick={() => setAttachment(null)} className="ml-2 text-red-400" aria-label="Remove attachment">x</button>
                         </div>
                     )}
                     
@@ -407,12 +408,19 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
                             mode === 'gui' ? "What should I do on this screen? (e.g. 'Click Start')" :
                             "Message..."
                         }
+                        aria-label="Message Input"
                         className="flex-1 bg-transparent border-none focus:ring-0 text-sm text-slate-200 placeholder-slate-500 max-h-32 min-h-[44px] py-3 resize-none custom-scroll"
                         rows={1}
                         onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
                     />
                     
-                    <button onClick={handleSend} disabled={isProcessing} className="p-2 bg-violet-600 hover:bg-violet-500 text-white rounded-lg mb-0.5">
+                    <button
+                        onClick={handleSend}
+                        disabled={isProcessing}
+                        aria-busy={isProcessing}
+                        aria-label="Send Message"
+                        className="p-2 bg-violet-600 hover:bg-violet-500 text-white rounded-lg mb-0.5"
+                    >
                         {isProcessing ? <Loader2 size={20} className="animate-spin" /> : <Send size={20} />}
                     </button>
                 </div>
