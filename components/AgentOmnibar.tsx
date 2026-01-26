@@ -386,6 +386,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                 </div>
                 <div className="flex items-center gap-2">
                     <button 
+                        aria-label="Agent Brain Settings"
                         onClick={() => setShowSettings(!showSettings)}
                         className={`p-2 rounded hover:bg-slate-800 transition-colors ${showSettings ? 'text-violet-400 bg-violet-900/20' : 'text-slate-400'}`}
                         title="Agent Brain Settings"
@@ -393,13 +394,14 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                         <Settings size={18} />
                     </button>
                     <button 
+                        aria-label={isExpanded ? "Minimize" : "Expand Window"}
                         onClick={() => setIsExpanded(!isExpanded)}
                         className="p-2 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
                         title={isExpanded ? "Minimize" : "Expand Window"}
                     >
                         {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
                     </button>
-                    <button onClick={() => setIsOpen(false)} className="p-2 rounded hover:bg-red-900/20 text-slate-500 hover:text-red-400 transition-colors">
+                    <button aria-label="Close" onClick={() => setIsOpen(false)} className="p-2 rounded hover:bg-red-900/20 text-slate-500 hover:text-red-400 transition-colors">
                         <X size={18} />
                     </button>
                 </div>
@@ -591,6 +593,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                             <div className="absolute bottom-full left-4 mb-2 p-1 bg-slate-800 border border-slate-700 rounded-lg shadow-xl animate-in fade-in slide-in-from-bottom-2">
                                 <img src={`data:image/jpeg;base64,${screenshot}`} alt="Context" className="h-20 rounded border border-slate-600" />
                                 <button 
+                                    aria-label="Remove screenshot"
                                     type="button"
                                     onClick={() => setScreenshot(null)}
                                     className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-0.5 shadow-md hover:bg-red-600"
@@ -610,6 +613,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                             />
                             <div className="absolute right-3 top-3.5 flex items-center gap-2">
                                 <button
+                                    aria-label="Capture Screen (UI-TARS)"
                                     type="button"
                                     onClick={handleScreenCapture}
                                     className={`transition-colors hover:text-pink-400 ${screenshot ? 'text-pink-500' : 'text-slate-500'}`}
@@ -621,6 +625,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                             </div>
                         </div>
                         <button 
+                            aria-label="Submit Command"
                             type="submit"
                             disabled={isThinking || (!input && !screenshot)}
                             className="bg-gradient-to-br from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 rounded-xl flex items-center justify-center transition-all shadow-lg active:scale-95"
