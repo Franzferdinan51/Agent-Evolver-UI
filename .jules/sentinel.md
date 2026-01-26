@@ -1,0 +1,4 @@
+## 2025-02-18 - Path Traversal in Static Files
+**Vulnerability:** The backend server was mounting the project root (`/`) as a static file directory. This allowed any unauthenticated user to access source code, configuration files, and database files via simple HTTP requests (e.g., `/backend/server.py`).
+**Learning:** `StaticFiles(directory=project_root)` exposes *everything* in that folder recursively. When developing full-stack apps, it's easy to mistakenly point to the root instead of a build artifact folder like `dist/`.
+**Prevention:** Always point static file servers to a specific, isolated build directory (e.g., `dist/` or `build/`). Add a check to ensure the directory exists before mounting it. If the directory is missing, fail safely (log warning) rather than falling back to an insecure default.
