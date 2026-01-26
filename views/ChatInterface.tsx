@@ -256,13 +256,13 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
             </div>
             
             <div className="flex items-center gap-2">
-                 <button onClick={() => setWebSearch(!webSearch)} className={`p-2 rounded-lg transition-all ${webSearch ? 'bg-blue-500/20 text-blue-400' : 'text-slate-600 hover:bg-slate-800'}`} title="Search Grounding">
+                 <button aria-label="Toggle Search Grounding" onClick={() => setWebSearch(!webSearch)} className={`p-2 rounded-lg transition-all ${webSearch ? 'bg-blue-500/20 text-blue-400' : 'text-slate-600 hover:bg-slate-800'}`} title="Search Grounding">
                     <Globe size={16} />
                 </button>
-                 <button onClick={() => setMaps(!maps)} className={`p-2 rounded-lg transition-all ${maps ? 'bg-emerald-500/20 text-emerald-400' : 'text-slate-600 hover:bg-slate-800'}`} title="Maps Grounding">
+                 <button aria-label="Toggle Maps Grounding" onClick={() => setMaps(!maps)} className={`p-2 rounded-lg transition-all ${maps ? 'bg-emerald-500/20 text-emerald-400' : 'text-slate-600 hover:bg-slate-800'}`} title="Maps Grounding">
                     <MapPin size={16} />
                 </button>
-                 <button onClick={() => setThinking(!thinking)} className={`p-2 rounded-lg transition-all ${thinking ? 'bg-violet-500/20 text-violet-400' : 'text-slate-600 hover:bg-slate-800'}`} title="Thinking Mode">
+                 <button aria-label="Toggle Thinking Mode" onClick={() => setThinking(!thinking)} className={`p-2 rounded-lg transition-all ${thinking ? 'bg-violet-500/20 text-violet-400' : 'text-slate-600 hover:bg-slate-800'}`} title="Thinking Mode">
                     <Brain size={16} />
                 </button>
             </div>
@@ -378,12 +378,13 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
                 )}
 
                 <div className="relative flex items-end gap-2 bg-slate-900 border border-slate-700 rounded-xl p-2">
-                    <label className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer" title="Attach File">
+                    <label aria-label="Attach File" className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer" title="Attach File">
                         <Paperclip size={20} />
                         <input type="file" className="hidden" onChange={handleFileSelect} accept="image/*,video/*" />
                     </label>
                     
                     <button 
+                        aria-label="Capture Desktop Screenshot"
                         onClick={handleScreenCapture}
                         className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors"
                         title="Capture Desktop Screenshot"
@@ -394,7 +395,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
                     {attachment && (
                         <div className="absolute bottom-12 left-2 bg-slate-800 px-2 py-1 rounded text-xs text-white border border-slate-600">
                             Attached: {attachment.mimeType}
-                            <button onClick={() => setAttachment(null)} className="ml-2 text-red-400">x</button>
+                            <button aria-label="Remove attachment" onClick={() => setAttachment(null)} className="ml-2 text-red-400">x</button>
                         </div>
                     )}
                     
@@ -412,7 +413,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, appSettings, onLa
                         onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
                     />
                     
-                    <button onClick={handleSend} disabled={isProcessing} className="p-2 bg-violet-600 hover:bg-violet-500 text-white rounded-lg mb-0.5">
+                    <button aria-label={isProcessing ? "Sending..." : "Send Message"} onClick={handleSend} disabled={isProcessing} className="p-2 bg-violet-600 hover:bg-violet-500 text-white rounded-lg mb-0.5">
                         {isProcessing ? <Loader2 size={20} className="animate-spin" /> : <Send size={20} />}
                     </button>
                 </div>
