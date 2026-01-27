@@ -91,7 +91,10 @@ async def verify_service_key(x_service_key: str = Header(None)):
     config = database.load_config("system_settings") or {}
     expected_key = config.get("integration_service_key")
     
-    if expected_key and x_service_key != expected_key:
+    if not expected_key:
+        raise HTTPException(status_code=403, detail="Integration service key not configured")
+
+    if x_service_key != expected_key:
         raise HTTPException(status_code=401, detail="Invalid Service Key")
     return x_service_key
 
