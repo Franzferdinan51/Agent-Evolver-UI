@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { memo } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, AreaChart, Area } from 'recharts';
 import { MetricPoint } from '../types';
 import { TrendingUp, Activity } from 'lucide-react';
@@ -28,7 +28,8 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
-const MetricsChart: React.FC<MetricsChartProps> = ({ data }) => {
+// Memoized to prevent re-renders when parent (App) updates but metrics (data) haven't changed.
+const MetricsChart = memo(({ data }: MetricsChartProps) => {
   return (
     <div className="w-full h-full flex flex-col bg-slate-900/50 rounded-xl border border-slate-800 overflow-hidden relative group">
       {/* Header */}
@@ -115,6 +116,6 @@ const MetricsChart: React.FC<MetricsChartProps> = ({ data }) => {
       </div>
     </div>
   );
-};
+});
 
 export default MetricsChart;

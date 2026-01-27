@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, memo } from 'react';
 import { Terminal, Send, Cpu, Activity, ArrowRight, Eye, ThumbsUp, ThumbsDown, X, WifiOff, Maximize2, Minimize2, Settings, Save, Server, Key, BrainCircuit, Play, Square, FileText, Info, Monitor, MousePointer2, Image as ImageIcon } from 'lucide-react';
 import { View, TrainingConfig, SystemStatus, AgentResponse, ContextSnapshot, AgentAction, AgentSettings, AgentToolType } from '../types';
 
@@ -65,10 +65,10 @@ const LabelWithTooltip: React.FC<{ label: string; tooltip: string }> = ({ label,
   </div>
 );
 
-const AgentOmnibar: React.FC<AgentOmnibarProps> = ({ 
+const AgentOmnibar = memo(({
     currentView, activeConfig, systemStatus, 
     onNavigate, onUpdateConfig, onStartTraining, onStopTraining 
-}) => {
+}: AgentOmnibarProps) => {
     // UI State
     const [isOpen, setIsOpen] = useState(true);
     const [isExpanded, setIsExpanded] = useState(false);
@@ -632,6 +632,6 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
             </div>
         </div>
     );
-};
+});
 
 export default AgentOmnibar;

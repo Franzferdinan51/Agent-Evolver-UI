@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Sidebar from './components/Sidebar';
 import LogConsole from './components/LogConsole';
 import ConfigEditor from './components/ConfigEditor';
@@ -155,14 +155,14 @@ const App: React.FC = () => {
       };
   }, []);
 
-  const addToast = (title: string, description?: string, type: 'success'|'info'|'warning'|'error' = 'info') => {
+  const addToast = useCallback((title: string, description?: string, type: 'success'|'info'|'warning'|'error' = 'info') => {
       const id = Date.now().toString();
       setToasts(prev => [...prev, { id, title, description, type }]);
-  };
+  }, []);
 
-  const removeToast = (id: string) => {
+  const removeToast = useCallback((id: string) => {
       setToasts(prev => prev.filter(t => t.id !== id));
-  };
+  }, []);
 
   const handleLoadBestAgent = async () => {
       try {
@@ -208,7 +208,7 @@ const App: React.FC = () => {
     return () => document.removeEventListener('keydown', down);
   }, []);
 
-  const handleLaunch = async (overrideEnv?: string) => {
+  const handleLaunch = useCallback(async (overrideEnv?: string) => {
     setStatus(prev => ({ ...prev, training_active: true }));
     setMetrics([]); // Reset metrics for new run
     setBestAgentAvailable(false);
@@ -221,23 +221,26 @@ const App: React.FC = () => {
             addToast('Error', 'Failed to start backend process', 'error');
         }
     }
-  };
+  }, [config.model_name, status.backend_connection, useSimulation, addToast]);
 
-  const handleStop = async () => {
+  const handleStop = useCallback(async () => {
     setStatus(prev => ({ ...prev, training_active: false }));
     addToast('Training Stopped', 'Process interrupted by user.', 'warning');
     
     if (status.backend_connection && !useSimulation) {
         await fetch('/api/stop', { method: 'POST' });
     }
-  };
+  }, [status.backend_connection, useSimulation, addToast]);
 
-  const handleClearLogs = () => {
+  const handleClearLogs = useCallback(() => {
       setLogs([]);
       addToast('Logs Cleared', '', 'info');
-  };
+  }, [addToast]);
 
-  const handleUpdateConfig = async (updates: Partial<TrainingConfig>) => {
+  const handleUpdateConfig = useCallback(async (updates: Partial<TrainingConfig>) => {
+      // NOTE: We use functional update or we need 'config' in dependency.
+      // Using 'config' in dependency means this handler updates when config changes.
+      // This is acceptable as config changes are rare compared to log/metric updates.
       const newConfig = { ...config, ...updates };
       setConfig(newConfig);
       
@@ -255,9 +258,9 @@ const App: React.FC = () => {
       } else {
           addToast('Configuration Updated', 'Local only (Simulation Mode)', 'success');
       }
-  };
+  }, [config, status.backend_connection, addToast]);
 
-  const handleRewardSignal = (val: number) => {
+  const handleRewardSignal = useCallback((val: number) => {
       if (val === 0) return;
       setLogs(prev => [...prev, {
           id: crypto.randomUUID(),
@@ -274,7 +277,7 @@ const App: React.FC = () => {
                body: JSON.stringify({ prompt: "manual_override", action: "N/A", rating: val })
            });
       }
-  };
+  }, [status.backend_connection, addToast]);
 
   const handleLaunchAutoTrain = async (autoConfig: any) => {
       setStatus(prev => ({ ...prev, training_active: true }));
@@ -302,13 +305,15 @@ const App: React.FC = () => {
       }
   };
 
-  const handleCommandAction = (action: string) => {
+  const handleCommandAction = useCallback((action: string) => {
       switch(action) {
           case 'start_training': handleLaunch(); break;
           case 'stop_training': handleStop(); break;
           case 'clear_logs': handleClearLogs(); break;
       }
-  };
+  }, [handleLaunch, handleStop, handleClearLogs]);
+
+  const handleTogglePause = useCallback(() => setIsLogPaused(p => !p), []);
 
   return (
     <div className="flex h-screen bg-slate-950 text-slate-200 font-sans overflow-hidden">
@@ -478,7 +483,7 @@ const App: React.FC = () => {
                           <div className="flex-1 overflow-hidden relative">
                               {/* Overlay gradient for fade effect at top */}
                               <div className="absolute top-0 left-0 right-0 h-4 bg-gradient-to-b from-slate-900/50 to-transparent z-10 pointer-events-none"></div>
-                              <LogConsole logs={logs} isPaused={isLogPaused} onTogglePause={() => setIsLogPaused(!isLogPaused)} onClear={handleClearLogs} onRewardSignal={handleRewardSignal} />
+                              <LogConsole logs={logs} isPaused={isLogPaused} onTogglePause={handleTogglePause} onClear={handleClearLogs} onRewardSignal={handleRewardSignal} />
                           </div>
                        </div>
                   </div>
@@ -603,7 +608,7 @@ const App: React.FC = () => {
 
           {currentView === 'logs' && (
              <div className="h-full">
-                <LogConsole logs={logs} isPaused={isLogPaused} onTogglePause={() => setIsLogPaused(!isLogPaused)} onClear={handleClearLogs} onRewardSignal={handleRewardSignal} />
+                <LogConsole logs={logs} isPaused={isLogPaused} onTogglePause={handleTogglePause} onClear={handleClearLogs} onRewardSignal={handleRewardSignal} />
              </div>
           )}
 
@@ -620,14 +625,14 @@ const App: React.FC = () => {
           systemStatus={status}
           onNavigate={setCurrentView}
           onUpdateConfig={handleUpdateConfig}
-          onStartTraining={() => handleLaunch()}
+          onStartTraining={handleLaunch}
           onStopTraining={handleStop}
       />
 
       <CommandPalette 
           isOpen={isCmdOpen}
           onClose={() => setIsCmdOpen(false)}
-          onNavigate={(view) => { setCurrentView(view); }}
+          onNavigate={setCurrentView}
           onAction={handleCommandAction}
       />
 
