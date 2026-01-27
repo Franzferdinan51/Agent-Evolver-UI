@@ -1,5 +1,5 @@
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, memo } from 'react';
 import { LogMessage } from '../types';
 import { Download, Eraser, Pause, Play, Terminal, ThumbsUp, ThumbsDown, Sliders } from 'lucide-react';
 
@@ -11,7 +11,7 @@ interface LogConsoleProps {
   onRewardSignal: (val: number) => void;
 }
 
-const LogConsole: React.FC<LogConsoleProps> = ({ logs, isPaused, onTogglePause, onClear, onRewardSignal }) => {
+const LogConsole = memo(({ logs, isPaused, onTogglePause, onClear, onRewardSignal }: LogConsoleProps) => {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [matrixMode, setMatrixMode] = useState(false);
   const [rewardVal, setRewardVal] = useState(0);
@@ -126,6 +126,6 @@ const LogConsole: React.FC<LogConsoleProps> = ({ logs, isPaused, onTogglePause, 
       </div>
     </div>
   );
-};
+});
 
 export default LogConsole;

@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { memo } from 'react';
 import { LayoutDashboard, FileJson, Terminal, BrainCircuit, Activity, MessageSquareCode, Settings, Wand2, Image, ChevronRight, LogOut } from 'lucide-react';
 import { View } from '../types';
 
@@ -8,7 +8,7 @@ interface SidebarProps {
   onChangeView: (view: View) => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) => {
+const Sidebar = memo(({ currentView, onChangeView }: SidebarProps) => {
   const navItems: { id: View; label: string; icon: React.ReactNode }[] = [
     { id: 'dashboard', label: 'Mission Control', icon: <LayoutDashboard size={18} /> },
     { id: 'autotrain', label: 'AutoTrain Pipeline', icon: <Wand2 size={18} /> },
@@ -93,6 +93,6 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) => {
       </div>
     </div>
   );
-};
+});
 
 export default Sidebar;
