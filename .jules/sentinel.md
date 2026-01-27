@@ -1,0 +1,4 @@
+## 2026-01-27 - Authentication Bypass in Integration Endpoints
+**Vulnerability:** The `verify_service_key` dependency allowed access if the `integration_service_key` was not configured in the database, effectively creating a default-open authentication state for sensitive integration endpoints (`/api/integration/telemetry`, `/api/integration/job`).
+**Learning:** Optional configuration values used in security checks must fail securely (default deny) if the configuration is missing, rather than implicitly allowing access.
+**Prevention:** Ensure that security dependencies explicitly check for the presence of required configuration and raise an exception (e.g., 403 Forbidden) if the configuration is missing, rather than proceeding with a null check that might satisfy a "not equal" condition incorrectly or simply bypassing the check.
