@@ -634,4 +634,4 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
     );
 };
 
-export default AgentOmnibar;
+export default React.memo(AgentOmnibar);

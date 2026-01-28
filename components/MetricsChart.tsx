@@ -117,4 +117,4 @@ const MetricsChart: React.FC<MetricsChartProps> = ({ data }) => {
   );
 };
 
-export default MetricsChart;
+export default React.memo(MetricsChart);

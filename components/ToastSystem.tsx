@@ -54,4 +54,4 @@ const ToastItem: React.FC<{ toast: Toast; onRemove: () => void }> = ({ toast, on
   );
 };
 
-export default ToastSystem;
+export default React.memo(ToastSystem);
