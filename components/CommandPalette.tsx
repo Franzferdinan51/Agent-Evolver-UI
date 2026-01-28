@@ -110,4 +110,4 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, onNavi
   );
 };
 
-export default CommandPalette;
+export default React.memo(CommandPalette);
