@@ -67,7 +67,17 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, onNavi
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-start justify-center pt-32 animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-start justify-center pt-32 animate-in fade-in duration-200"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Command Palette"
+    >
       <div className="bg-slate-900 border border-slate-700 w-[600px] rounded-xl shadow-2xl overflow-hidden flex flex-col">
         <div className="flex items-center px-4 py-4 border-b border-slate-800">
             <Search className="text-slate-500 mr-3" size={20} />
