@@ -71,7 +71,7 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) => {
                     <div className="text-xs font-bold text-slate-300 truncate">Operator Admin</div>
                     <div className="text-[10px] text-slate-500 truncate">admin@agent-evolver.ai</div>
                 </div>
-                <button className="text-slate-500 hover:text-slate-300"><LogOut size={14} /></button>
+                <button aria-label="Log out" title="Log out" className="text-slate-500 hover:text-slate-300"><LogOut size={14} /></button>
             </div>
             
             <div className="space-y-2">
