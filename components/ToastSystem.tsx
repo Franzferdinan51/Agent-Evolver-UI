@@ -8,7 +8,7 @@ interface ToastSystemProps {
   removeToast: (id: string) => void;
 }
 
-const ToastSystem: React.FC<ToastSystemProps> = ({ toasts, removeToast }) => {
+const ToastSystem = ({ toasts, removeToast }: ToastSystemProps) => {
   return (
     <div className="fixed top-4 right-4 z-[110] flex flex-col gap-2 w-80 pointer-events-none">
       {toasts.map((toast) => (
@@ -54,4 +54,4 @@ const ToastItem: React.FC<{ toast: Toast; onRemove: () => void }> = ({ toast, on
   );
 };
 
-export default ToastSystem;
+export default React.memo(ToastSystem);

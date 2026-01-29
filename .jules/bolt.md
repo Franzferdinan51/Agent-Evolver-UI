@@ -1,0 +1,3 @@
+## 2025-05-15 - [React Interval Re-creation & Memoization Leaks]
+**Learning:** Frequent state updates (like metrics/logs in a simulation loop) in a parent component cause all children to re-render. Memoizing children (`React.memo`) is ineffective if event handlers passed to them are not stable (`useCallback`). Additionally, adding the state variable (`metrics`) to `useEffect` dependency array for an interval causes the interval to be torn down and recreated on every tick, which is unnecessary overhead.
+**Action:** When implementing high-frequency updates, always wrap children in `React.memo` and ensure all passed functions are wrapped in `useCallback`. Use `useRef` to access the latest state inside an interval closure to avoid adding state to the dependency array.

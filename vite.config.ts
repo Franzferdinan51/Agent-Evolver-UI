@@ -8,11 +8,19 @@ export default defineConfig(({ mode }) => {
       server: {
         port: 3000,
         host: '0.0.0.0',
+        proxy: {
+          '/api': 'http://localhost:8000',
+          '/agent': 'http://localhost:8000',
+          '/ws': {
+            target: 'ws://localhost:8000',
+            ws: true
+          }
+        }
       },
       plugins: [react()],
       define: {
-        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
+        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY || "dummy_key_for_dev"),
+        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY || "dummy_key_for_dev")
       },
       resolve: {
         alias: {

@@ -65,10 +65,10 @@ const LabelWithTooltip: React.FC<{ label: string; tooltip: string }> = ({ label,
   </div>
 );
 
-const AgentOmnibar: React.FC<AgentOmnibarProps> = ({ 
+const AgentOmnibar = ({
     currentView, activeConfig, systemStatus, 
     onNavigate, onUpdateConfig, onStartTraining, onStopTraining 
-}) => {
+}: AgentOmnibarProps) => {
     // UI State
     const [isOpen, setIsOpen] = useState(true);
     const [isExpanded, setIsExpanded] = useState(false);
@@ -634,4 +634,4 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
     );
 };
 
-export default AgentOmnibar;
+export default React.memo(AgentOmnibar);
