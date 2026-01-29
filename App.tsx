@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Sidebar from './components/Sidebar';
 import LogConsole from './components/LogConsole';
 import ConfigEditor from './components/ConfigEditor';
@@ -22,6 +22,13 @@ const App: React.FC = () => {
   const [metrics, setMetrics] = useState<MetricPoint[]>([]);
   const [experience, setExperience] = useState<ExperienceItem[]>(MOCK_EXPERIENCE);
   
+  const latestStepRef = useRef(0);
+  useEffect(() => {
+      if (metrics.length > 0) {
+          latestStepRef.current = metrics[metrics.length - 1].step;
+      }
+  }, [metrics]);
+
   const [isCmdOpen, setIsCmdOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [bestAgentAvailable, setBestAgentAvailable] = useState(false);
@@ -155,16 +162,16 @@ const App: React.FC = () => {
       };
   }, []);
 
-  const addToast = (title: string, description?: string, type: 'success'|'info'|'warning'|'error' = 'info') => {
+  const addToast = useCallback((title: string, description?: string, type: 'success'|'info'|'warning'|'error' = 'info') => {
       const id = Date.now().toString();
       setToasts(prev => [...prev, { id, title, description, type }]);
-  };
+  }, []);
 
-  const removeToast = (id: string) => {
+  const removeToast = useCallback((id: string) => {
       setToasts(prev => prev.filter(t => t.id !== id));
-  };
+  }, []);
 
-  const handleLoadBestAgent = async () => {
+  const handleLoadBestAgent = useCallback(async () => {
       try {
           const res = await fetch('/api/checkpoint/best');
           if (res.ok) {
@@ -177,24 +184,28 @@ const App: React.FC = () => {
       } catch(e) {
           addToast('Load Failed', 'Could not retrieve checkpoint', 'error');
       }
-  };
+  }, [addToast]);
 
   // Simulation Loop (Fallback)
   useEffect(() => {
     let interval: any;
     if (status.training_active && useSimulation) {
-      let step = metrics.length > 0 ? metrics[metrics.length - 1].step : 0;
-      
       interval = setInterval(() => {
-        step += 1;
-        const newMetric = generateMockMetrics(step);
+        const nextStep = latestStepRef.current + 1;
+        // Ref update happens via effect on metrics change, but we anticipate it here for local loop consistency
+        // actually we rely on the effect to update the ref, but inside the loop we drive it?
+        // Let's just use the ref as the counter driver in simulation mode if we want.
+        // But the effect [metrics] will sync it.
+        // It's safer to just increment locally in this closure? No, closure persists.
+
+        const newMetric = generateMockMetrics(nextStep);
         setMetrics(prev => [...prev.slice(-49), newMetric]);
-        const newLog = generateMockLog(step);
+        const newLog = generateMockLog(nextStep);
         setLogs(prev => [...prev.slice(-99), newLog]);
       }, 1000);
     }
     return () => clearInterval(interval);
-  }, [status.training_active, useSimulation, metrics]);
+  }, [status.training_active, useSimulation]);
 
   // Command Palette Listener
   useEffect(() => {
@@ -208,9 +219,10 @@ const App: React.FC = () => {
     return () => document.removeEventListener('keydown', down);
   }, []);
 
-  const handleLaunch = async (overrideEnv?: string) => {
+  const handleLaunch = useCallback(async (overrideEnv?: string) => {
     setStatus(prev => ({ ...prev, training_active: true }));
     setMetrics([]); // Reset metrics for new run
+    latestStepRef.current = 0;
     setBestAgentAvailable(false);
     addToast('Training Started', `Pipeline launched for ${config.model_name}`, 'success');
     
@@ -221,23 +233,23 @@ const App: React.FC = () => {
             addToast('Error', 'Failed to start backend process', 'error');
         }
     }
-  };
+  }, [config.model_name, status.backend_connection, useSimulation, addToast]);
 
-  const handleStop = async () => {
+  const handleStop = useCallback(async () => {
     setStatus(prev => ({ ...prev, training_active: false }));
     addToast('Training Stopped', 'Process interrupted by user.', 'warning');
     
     if (status.backend_connection && !useSimulation) {
         await fetch('/api/stop', { method: 'POST' });
     }
-  };
+  }, [status.backend_connection, useSimulation, addToast]);
 
-  const handleClearLogs = () => {
+  const handleClearLogs = useCallback(() => {
       setLogs([]);
       addToast('Logs Cleared', '', 'info');
-  };
+  }, [addToast]);
 
-  const handleUpdateConfig = async (updates: Partial<TrainingConfig>) => {
+  const handleUpdateConfig = useCallback(async (updates: Partial<TrainingConfig>) => {
       const newConfig = { ...config, ...updates };
       setConfig(newConfig);
       
@@ -255,9 +267,9 @@ const App: React.FC = () => {
       } else {
           addToast('Configuration Updated', 'Local only (Simulation Mode)', 'success');
       }
-  };
+  }, [config, status.backend_connection, addToast]);
 
-  const handleRewardSignal = (val: number) => {
+  const handleRewardSignal = useCallback((val: number) => {
       if (val === 0) return;
       setLogs(prev => [...prev, {
           id: crypto.randomUUID(),
@@ -274,9 +286,9 @@ const App: React.FC = () => {
                body: JSON.stringify({ prompt: "manual_override", action: "N/A", rating: val })
            });
       }
-  };
+  }, [status.backend_connection, addToast]);
 
-  const handleLaunchAutoTrain = async (autoConfig: any) => {
+  const handleLaunchAutoTrain = useCallback(async (autoConfig: any) => {
       setStatus(prev => ({ ...prev, training_active: true }));
       addToast('AutoTrain Job Started', `Task: ${autoConfig.taskType}`, 'success');
       setCurrentView('logs');
@@ -300,15 +312,15 @@ const App: React.FC = () => {
               message: `[AutoTrain] Starting pipeline for ${autoConfig.baseModel}...`
           }]);
       }
-  };
+  }, [status.backend_connection, useSimulation, addToast]);
 
-  const handleCommandAction = (action: string) => {
+  const handleCommandAction = useCallback((action: string) => {
       switch(action) {
           case 'start_training': handleLaunch(); break;
           case 'stop_training': handleStop(); break;
           case 'clear_logs': handleClearLogs(); break;
       }
-  };
+  }, [handleLaunch, handleStop, handleClearLogs]);
 
   return (
     <div className="flex h-screen bg-slate-950 text-slate-200 font-sans overflow-hidden">
@@ -620,7 +632,7 @@ const App: React.FC = () => {
           systemStatus={status}
           onNavigate={setCurrentView}
           onUpdateConfig={handleUpdateConfig}
-          onStartTraining={() => handleLaunch()}
+          onStartTraining={handleLaunch}
           onStopTraining={handleStop}
       />
 

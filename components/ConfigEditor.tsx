@@ -94,7 +94,7 @@ const PRESETS: Record<string, Partial<TrainingConfig>> = {
   }
 };
 
-const ConfigEditor: React.FC<ConfigEditorProps> = ({ config: initialConfig, onSave }) => {
+const ConfigEditor = ({ config: initialConfig, onSave }: ConfigEditorProps) => {
   const [config, setConfig] = useState<TrainingConfig>(initialConfig);
   const [isDirty, setIsDirty] = useState(false);
 
@@ -520,4 +520,4 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config: initialConfig, onSa
   );
 };
 
-export default ConfigEditor;
+export default React.memo(ConfigEditor);
