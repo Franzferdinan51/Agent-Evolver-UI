@@ -278,8 +278,14 @@ async def websocket_endpoint(websocket: WebSocket):
 
 # Serve Frontend
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if os.path.exists(os.path.join(project_root, "index.html")):
-    app.mount("/", StaticFiles(directory=project_root, html=True), name="static")
+dist_dir = os.path.join(project_root, "dist")
+
+if os.path.exists(dist_dir):
+    app.mount("/", StaticFiles(directory=dist_dir, html=True), name="static")
+else:
+    @app.get("/")
+    async def root():
+        return {"warning": "Frontend not built", "instruction": "Run pnpm build to generate dist folder."}
 
 if __name__ == "__main__":
     import uvicorn
