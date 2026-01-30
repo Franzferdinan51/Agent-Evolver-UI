@@ -128,4 +128,4 @@ const LogConsole: React.FC<LogConsoleProps> = ({ logs, isPaused, onTogglePause, 
   );
 };
 
-export default LogConsole;
+export default React.memo(LogConsole);

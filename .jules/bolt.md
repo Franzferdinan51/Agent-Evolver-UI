@@ -1,0 +1,3 @@
+## 2025-02-12 - [React Re-Render Storm]
+**Learning:** High-frequency state updates (like logs/metrics every second) in the root component (`App.tsx`) cause a "re-render storm" where every child component re-renders, even if its props didn't change, because the event handlers passed to them are recreated on every render.
+**Action:** Always wrap event handlers passed to children in `useCallback` and wrap expensive children (like `Sidebar`, `AgentOmnibar`) in `React.memo`. Crucially, pass the handler reference directly (e.g., `onClick={handler}`) instead of using an anonymous wrapper (e.g., `onClick={() => handler()}`), which defeats `useCallback`.
