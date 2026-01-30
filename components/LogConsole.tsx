@@ -78,6 +78,7 @@ const LogConsole: React.FC<LogConsoleProps> = ({ logs, isPaused, onTogglePause, 
             onClick={() => setMatrixMode(!matrixMode)}
             className={`p-1.5 rounded transition-colors ${matrixMode ? 'text-green-500 hover:text-green-400 bg-green-900/20' : 'text-slate-400 hover:bg-slate-800'}`}
             title="Matrix Zen Mode"
+            aria-label="Matrix Zen Mode"
           >
             <Terminal size={14} />
           </button>
@@ -85,6 +86,7 @@ const LogConsole: React.FC<LogConsoleProps> = ({ logs, isPaused, onTogglePause, 
             onClick={onTogglePause}
             className={`p-1.5 rounded transition-colors ${matrixMode ? 'text-green-600 hover:text-green-500' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}
             title={isPaused ? "Resume Scroll" : "Pause Scroll"}
+            aria-label={isPaused ? "Resume Scroll" : "Pause Scroll"}
           >
             {isPaused ? <Play size={14} /> : <Pause size={14} />}
           </button>
@@ -92,6 +94,7 @@ const LogConsole: React.FC<LogConsoleProps> = ({ logs, isPaused, onTogglePause, 
             onClick={onClear}
             className={`p-1.5 rounded transition-colors ${matrixMode ? 'text-green-600 hover:text-green-500' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}
             title="Clear Logs"
+            aria-label="Clear Logs"
           >
             <Eraser size={14} />
           </button>
