@@ -520,4 +520,4 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config: initialConfig, onSa
   );
 };
 
-export default ConfigEditor;
+export default React.memo(ConfigEditor);
