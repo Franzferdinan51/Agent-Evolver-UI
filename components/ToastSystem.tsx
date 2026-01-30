@@ -47,7 +47,7 @@ const ToastItem: React.FC<{ toast: Toast; onRemove: () => void }> = ({ toast, on
         <h4 className="text-sm font-bold text-white">{toast.title}</h4>
         {toast.description && <p className="text-xs text-slate-400 mt-1">{toast.description}</p>}
       </div>
-      <button onClick={onRemove} className="text-slate-500 hover:text-white transition-colors">
+      <button onClick={onRemove} className="text-slate-500 hover:text-white transition-colors" aria-label="Close Notification">
         <X size={14} />
       </button>
     </div>
