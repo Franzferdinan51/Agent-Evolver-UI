@@ -67,8 +67,17 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, onNavi
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-start justify-center pt-32 animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-700 w-[600px] rounded-xl shadow-2xl overflow-hidden flex flex-col">
+    <div
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-start justify-center pt-32 animate-in fade-in duration-200"
+      onClick={onClose}
+    >
+      <div
+        className="bg-slate-900 border border-slate-700 w-[600px] rounded-xl shadow-2xl overflow-hidden flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command Palette"
+      >
         <div className="flex items-center px-4 py-4 border-b border-slate-800">
             <Search className="text-slate-500 mr-3" size={20} />
             <input 
@@ -78,6 +87,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, onNavi
                 onChange={e => setQuery(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Type a command or search..."
+                aria-label="Search commands"
                 className="flex-1 bg-transparent border-none outline-none text-slate-200 placeholder-slate-500 text-lg"
             />
             <div className="bg-slate-800 px-2 py-1 rounded text-xs text-slate-400">ESC</div>
