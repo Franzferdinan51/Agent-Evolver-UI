@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Sidebar from './components/Sidebar';
 import LogConsole from './components/LogConsole';
 import ConfigEditor from './components/ConfigEditor';
@@ -180,21 +180,30 @@ const App: React.FC = () => {
   };
 
   // Simulation Loop (Fallback)
+  const stepRef = useRef(0);
+
+  // Sync stepRef with metrics changes (e.g. initial load or clear)
+  useEffect(() => {
+      if (metrics.length > 0) {
+          stepRef.current = Math.max(stepRef.current, metrics[metrics.length - 1].step);
+      } else {
+          stepRef.current = 0;
+      }
+  }, [metrics]);
+
   useEffect(() => {
     let interval: any;
     if (status.training_active && useSimulation) {
-      let step = metrics.length > 0 ? metrics[metrics.length - 1].step : 0;
-      
       interval = setInterval(() => {
-        step += 1;
-        const newMetric = generateMockMetrics(step);
+        stepRef.current += 1;
+        const newMetric = generateMockMetrics(stepRef.current);
         setMetrics(prev => [...prev.slice(-49), newMetric]);
-        const newLog = generateMockLog(step);
+        const newLog = generateMockLog(stepRef.current);
         setLogs(prev => [...prev.slice(-99), newLog]);
       }, 1000);
     }
     return () => clearInterval(interval);
-  }, [status.training_active, useSimulation, metrics]);
+  }, [status.training_active, useSimulation]);
 
   // Command Palette Listener
   useEffect(() => {
