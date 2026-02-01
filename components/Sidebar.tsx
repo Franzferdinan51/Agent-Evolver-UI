@@ -8,7 +8,8 @@ interface SidebarProps {
   onChangeView: (view: View) => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) => {
+// Memoized to prevent re-renders when parent App updates metrics/logs
+const Sidebar = React.memo(({ currentView, onChangeView }: SidebarProps) => {
   const navItems: { id: View; label: string; icon: React.ReactNode }[] = [
     { id: 'dashboard', label: 'Mission Control', icon: <LayoutDashboard size={18} /> },
     { id: 'autotrain', label: 'AutoTrain Pipeline', icon: <Wand2 size={18} /> },
@@ -93,6 +94,6 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) => {
       </div>
     </div>
   );
-};
+});
 
 export default Sidebar;
