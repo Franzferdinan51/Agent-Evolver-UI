@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Sidebar from './components/Sidebar';
 import LogConsole from './components/LogConsole';
 import ConfigEditor from './components/ConfigEditor';
@@ -179,11 +179,24 @@ const App: React.FC = () => {
       }
   };
 
+  const lastStepRef = useRef(0);
+
+  // Keep ref updated to avoid stale closure in simulation loop
+  useEffect(() => {
+      if (metrics.length > 0) {
+          lastStepRef.current = metrics[metrics.length - 1].step;
+      } else {
+          lastStepRef.current = 0;
+      }
+  }, [metrics]);
+
   // Simulation Loop (Fallback)
   useEffect(() => {
     let interval: any;
     if (status.training_active && useSimulation) {
-      let step = metrics.length > 0 ? metrics[metrics.length - 1].step : 0;
+      // Initialize step from ref to avoid adding 'metrics' to dependencies
+      // This prevents the interval from being torn down and recreated every second
+      let step = lastStepRef.current;
       
       interval = setInterval(() => {
         step += 1;
@@ -194,7 +207,7 @@ const App: React.FC = () => {
       }, 1000);
     }
     return () => clearInterval(interval);
-  }, [status.training_active, useSimulation, metrics]);
+  }, [status.training_active, useSimulation]);
 
   // Command Palette Listener
   useEffect(() => {
