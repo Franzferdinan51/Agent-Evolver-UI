@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Terminal, Send, Cpu, Activity, ArrowRight, Eye, ThumbsUp, ThumbsDown, X, WifiOff, Maximize2, Minimize2, Settings, Save, Server, Key, BrainCircuit, Play, Square, FileText, Info, Monitor, MousePointer2, Image as ImageIcon } from 'lucide-react';
+import { Terminal, Send, Cpu, Activity, ArrowRight, Eye, ThumbsUp, ThumbsDown, X, WifiOff, Maximize2, Minimize2, Settings, Save, Server, Key, BrainCircuit, Play, Square, FileText, Info, Monitor, MousePointer2, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { View, TrainingConfig, SystemStatus, AgentResponse, ContextSnapshot, AgentAction, AgentSettings, AgentToolType } from '../types';
 
 // --- Default Agent Configuration ---
@@ -360,6 +360,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
         return (
             <button 
                 onClick={() => setIsOpen(true)}
+                aria-label="Open Agent Command Center"
                 className="fixed bottom-6 right-6 w-14 h-14 bg-violet-600 hover:bg-violet-500 rounded-full shadow-2xl flex items-center justify-center text-white transition-all z-50 border-2 border-white/20 animate-in fade-in zoom-in"
             >
                 <Cpu size={24} />
@@ -387,6 +388,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                 <div className="flex items-center gap-2">
                     <button 
                         onClick={() => setShowSettings(!showSettings)}
+                        aria-label="Toggle settings"
                         className={`p-2 rounded hover:bg-slate-800 transition-colors ${showSettings ? 'text-violet-400 bg-violet-900/20' : 'text-slate-400'}`}
                         title="Agent Brain Settings"
                     >
@@ -394,12 +396,18 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                     </button>
                     <button 
                         onClick={() => setIsExpanded(!isExpanded)}
+                        aria-label={isExpanded ? "Minimize window" : "Maximize window"}
                         className="p-2 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
                         title={isExpanded ? "Minimize" : "Expand Window"}
                     >
                         {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
                     </button>
-                    <button onClick={() => setIsOpen(false)} className="p-2 rounded hover:bg-red-900/20 text-slate-500 hover:text-red-400 transition-colors">
+                    <button
+                        onClick={() => setIsOpen(false)}
+                        aria-label="Close Agent Command Center"
+                        title="Close Agent Command Center"
+                        className="p-2 rounded hover:bg-red-900/20 text-slate-500 hover:text-red-400 transition-colors"
+                    >
                         <X size={18} />
                     </button>
                 </div>
@@ -612,6 +620,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                                 <button
                                     type="button"
                                     onClick={handleScreenCapture}
+                                    aria-label="Capture screen"
                                     className={`transition-colors hover:text-pink-400 ${screenshot ? 'text-pink-500' : 'text-slate-500'}`}
                                     title="Capture Screen (UI-TARS)"
                                 >
@@ -623,9 +632,11 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                         <button 
                             type="submit"
                             disabled={isThinking || (!input && !screenshot)}
+                            aria-label="Send command"
+                            title="Send command"
                             className="bg-gradient-to-br from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 rounded-xl flex items-center justify-center transition-all shadow-lg active:scale-95"
                         >
-                            <ArrowRight size={20} />
+                            {isThinking ? <Loader2 className="animate-spin" size={20} /> : <ArrowRight size={20} />}
                         </button>
                     </form>
                 </div>
