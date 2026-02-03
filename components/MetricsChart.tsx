@@ -28,7 +28,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
-const MetricsChart: React.FC<MetricsChartProps> = ({ data }) => {
+const MetricsChart = ({ data }: MetricsChartProps) => {
   return (
     <div className="w-full h-full flex flex-col bg-slate-900/50 rounded-xl border border-slate-800 overflow-hidden relative group">
       {/* Header */}
@@ -117,4 +117,8 @@ const MetricsChart: React.FC<MetricsChartProps> = ({ data }) => {
   );
 };
 
-export default MetricsChart;
+// ⚡ Bolt Optimization: Wrapped in React.memo.
+// The Chart component is expensive to render (Recharts).
+// This prevents re-rendering when parent state changes (e.g. logs, toasts, commands)
+// but the 'data' prop (metrics) remains referentially the same (or unchanged).
+export default React.memo(MetricsChart);
