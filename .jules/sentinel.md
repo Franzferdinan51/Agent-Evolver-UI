@@ -1,0 +1,4 @@
+## 2026-02-03 - Path Traversal via Static Files
+**Vulnerability:** The backend `server.py` was configured to serve static files from the project root (`..`) when `index.html` was detected. This inadvertently exposed the entire source code (including `.git`, backend logic, and database) to the public web via `http://localhost:8000/`.
+**Learning:** Checking for the existence of `index.html` in the root is risky because the source code also contains `index.html`. Using `..` as the static directory root without strict filtering allows full directory traversal.
+**Prevention:** Always serve static files from a dedicated build artifact directory (e.g., `dist/` or `build/`). Verify that this specific directory exists before mounting it. Never mount the project root as a static file directory in a production-like server configuration.
