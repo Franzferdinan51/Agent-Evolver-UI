@@ -8,7 +8,7 @@ interface SidebarProps {
   onChangeView: (view: View) => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) => {
+const Sidebar = ({ currentView, onChangeView }: SidebarProps) => {
   const navItems: { id: View; label: string; icon: React.ReactNode }[] = [
     { id: 'dashboard', label: 'Mission Control', icon: <LayoutDashboard size={18} /> },
     { id: 'autotrain', label: 'AutoTrain Pipeline', icon: <Wand2 size={18} /> },
@@ -95,4 +95,8 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) => {
   );
 };
 
-export default Sidebar;
+// ⚡ Bolt Optimization: Wrapped in React.memo to prevent unnecessary re-renders.
+// The parent App component re-renders frequently due to simulation loop/metrics updates.
+// Since currentView (string) and onChangeView (stable function) rarely change,
+// this prevents the heavy DOM tree of Sidebar from being diffed on every tick.
+export default React.memo(Sidebar);
