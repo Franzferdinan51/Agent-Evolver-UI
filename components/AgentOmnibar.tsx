@@ -361,6 +361,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
             <button 
                 onClick={() => setIsOpen(true)}
                 className="fixed bottom-6 right-6 w-14 h-14 bg-violet-600 hover:bg-violet-500 rounded-full shadow-2xl flex items-center justify-center text-white transition-all z-50 border-2 border-white/20 animate-in fade-in zoom-in"
+                aria-label="Open Agent Command Center"
             >
                 <Cpu size={24} />
             </button>
@@ -389,6 +390,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                         onClick={() => setShowSettings(!showSettings)}
                         className={`p-2 rounded hover:bg-slate-800 transition-colors ${showSettings ? 'text-violet-400 bg-violet-900/20' : 'text-slate-400'}`}
                         title="Agent Brain Settings"
+                        aria-label="Agent Brain Settings"
                     >
                         <Settings size={18} />
                     </button>
@@ -396,10 +398,15 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                         onClick={() => setIsExpanded(!isExpanded)}
                         className="p-2 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
                         title={isExpanded ? "Minimize" : "Expand Window"}
+                        aria-label={isExpanded ? "Minimize Window" : "Expand Window"}
                     >
                         {isExpanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
                     </button>
-                    <button onClick={() => setIsOpen(false)} className="p-2 rounded hover:bg-red-900/20 text-slate-500 hover:text-red-400 transition-colors">
+                    <button
+                        onClick={() => setIsOpen(false)}
+                        className="p-2 rounded hover:bg-red-900/20 text-slate-500 hover:text-red-400 transition-colors"
+                        aria-label="Close Agent Command Center"
+                    >
                         <X size={18} />
                     </button>
                 </div>
@@ -594,6 +601,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                                     type="button"
                                     onClick={() => setScreenshot(null)}
                                     className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-0.5 shadow-md hover:bg-red-600"
+                                    aria-label="Remove Screenshot"
                                 >
                                     <X size={12} />
                                 </button>
@@ -607,6 +615,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                                 onChange={(e) => setInput(e.target.value)}
                                 placeholder="Command the agent (e.g., 'Update config', 'Click that button')..."
                                 className="w-full bg-slate-950 border border-slate-700 group-hover:border-slate-600 rounded-xl pl-4 pr-12 py-3.5 text-sm text-white focus:ring-2 focus:ring-violet-500/50 outline-none font-mono transition-all shadow-inner"
+                                aria-label="Agent Command Input"
                             />
                             <div className="absolute right-3 top-3.5 flex items-center gap-2">
                                 <button
@@ -614,6 +623,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                                     onClick={handleScreenCapture}
                                     className={`transition-colors hover:text-pink-400 ${screenshot ? 'text-pink-500' : 'text-slate-500'}`}
                                     title="Capture Screen (UI-TARS)"
+                                    aria-label="Capture Screen (UI-TARS)"
                                 >
                                     <Monitor size={18} />
                                 </button>
@@ -624,6 +634,7 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
                             type="submit"
                             disabled={isThinking || (!input && !screenshot)}
                             className="bg-gradient-to-br from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 rounded-xl flex items-center justify-center transition-all shadow-lg active:scale-95"
+                            aria-label="Send Command"
                         >
                             <ArrowRight size={20} />
                         </button>
