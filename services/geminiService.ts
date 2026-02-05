@@ -11,7 +11,8 @@ export class GeminiService {
   
   constructor() {
     // Always use the process.env.API_KEY as per guidelines
-    this.ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    // Fallback to a dummy key to prevent crash on UI load if env is missing
+    this.ai = new GoogleGenAI({ apiKey: process.env.API_KEY || "dummy_key_to_allow_render" });
   }
 
   // --- Image Generation ---
