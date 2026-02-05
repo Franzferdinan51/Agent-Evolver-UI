@@ -28,7 +28,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
-const MetricsChart: React.FC<MetricsChartProps> = ({ data }) => {
+const MetricsChart: React.FC<MetricsChartProps> = React.memo(({ data }) => {
   return (
     <div className="w-full h-full flex flex-col bg-slate-900/50 rounded-xl border border-slate-800 overflow-hidden relative group">
       {/* Header */}
@@ -115,6 +115,6 @@ const MetricsChart: React.FC<MetricsChartProps> = ({ data }) => {
       </div>
     </div>
   );
-};
+});
 
 export default MetricsChart;

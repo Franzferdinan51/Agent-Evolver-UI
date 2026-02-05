@@ -65,7 +65,7 @@ const LabelWithTooltip: React.FC<{ label: string; tooltip: string }> = ({ label,
   </div>
 );
 
-const AgentOmnibar: React.FC<AgentOmnibarProps> = ({ 
+const AgentOmnibar: React.FC<AgentOmnibarProps> = React.memo(({
     currentView, activeConfig, systemStatus, 
     onNavigate, onUpdateConfig, onStartTraining, onStopTraining 
 }) => {
@@ -632,6 +632,6 @@ const AgentOmnibar: React.FC<AgentOmnibarProps> = ({
             </div>
         </div>
     );
-};
+});
 
 export default AgentOmnibar;
