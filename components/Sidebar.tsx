@@ -95,4 +95,4 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) => {
   );
 };
 
-export default Sidebar;
+export default React.memo(Sidebar);
