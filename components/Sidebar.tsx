@@ -43,6 +43,8 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) => {
           <button
             key={item.id}
             onClick={() => onChangeView(item.id)}
+            title={item.label}
+            aria-current={currentView === item.id ? 'page' : undefined}
             className={`group w-full flex items-center justify-between px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 border border-transparent ${
               currentView === item.id
                 ? 'bg-violet-500/10 text-violet-300 border-violet-500/20 shadow-[0_0_15px_rgba(139,92,246,0.1)]'
@@ -71,7 +73,13 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onChangeView }) => {
                     <div className="text-xs font-bold text-slate-300 truncate">Operator Admin</div>
                     <div className="text-[10px] text-slate-500 truncate">admin@agent-evolver.ai</div>
                 </div>
-                <button className="text-slate-500 hover:text-slate-300"><LogOut size={14} /></button>
+                <button
+                  className="text-slate-500 hover:text-slate-300"
+                  title="Sign out"
+                  aria-label="Sign out"
+                >
+                  <LogOut size={14} />
+                </button>
             </div>
             
             <div className="space-y-2">
