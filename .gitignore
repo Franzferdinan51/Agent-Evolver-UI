@@ -22,3 +22,15 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.venv
+venv
+ENV
+
+# Database
+*.db
+*.sqlite3

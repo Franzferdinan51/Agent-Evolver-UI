@@ -277,9 +277,15 @@ async def websocket_endpoint(websocket: WebSocket):
         logger.info("Client disconnected")
 
 # Serve Frontend
+# SECURITY: Serve from 'dist' directory, not project root, to prevent source code disclosure.
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if os.path.exists(os.path.join(project_root, "index.html")):
-    app.mount("/", StaticFiles(directory=project_root, html=True), name="static")
+static_dir = os.path.join(project_root, "dist")
+
+if os.path.exists(os.path.join(static_dir, "index.html")):
+    logger.info(f"Serving static files from {static_dir}")
+    app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")
+else:
+    logger.warning(f"Frontend dist/ directory not found at {static_dir}. Static files will not be served.")
 
 if __name__ == "__main__":
     import uvicorn
